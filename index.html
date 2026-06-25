@@ -18,7 +18,7 @@
 </style>
 </head>
 <body>
-<div class="wrap" style="--bg:#eef2f6; --bg-hi:#ffffff; --grid:#dde4ea; --panel:#f7f9fb; --panel-2:#eef2f6; --line:#c7d0d9; --line-strong:#aab6c1; --ink:#16202b; --ink-soft:#5a6672; --ink-faint:#8a96a1; --warm:#e0921b; --warm-tint:#fff5e2; --warm-ink:#b8771c; --warm-hot:#e8480f; --cool:#2f7fd6; --cool-soft:#9ccaf2; --cool-tint:#e7f1fb; --cool-ink:#3f6fa8; --metal:#c2c9d1; --metal-2:#d6dbe1; --metal-head:#b8bfc8; --btn-bg:#ffffff; --halo:0.20; zoom:0.9; min-height:111.2vh; background:radial-gradient(1200px 760px at 50% -12%, var(--bg-hi) 0%, var(--bg) 66%); color:var(--ink); font-family:'Space Grotesk',-apple-system,BlinkMacSystemFont,sans-serif; display:flex; flex-direction:column;">
+<div class="wrap" style="--bg:#eef2f6; --bg-hi:#ffffff; --grid:#dde4ea; --panel:#f7f9fb; --panel-2:#eef2f6; --line:#c7d0d9; --line-strong:#aab6c1; --ink:#16202b; --ink-soft:#5a6672; --ink-faint:#8a96a1; --warm:#e0921b; --warm-tint:#fff5e2; --warm-ink:#b8771c; --warm-hot:#e8480f; --cool:#2f7fd6; --cool-soft:#9ccaf2; --cool-tint:#e7f1fb; --cool-ink:#3f6fa8; --metal:#c2c9d1; --metal-2:#d6dbe1; --metal-head:#b8bfc8; --btn-bg:#ffffff; --halo:0.20; zoom:0.9; background:radial-gradient(1200px 760px at 50% -12%, var(--bg-hi) 0%, var(--bg) 66%); color:var(--ink); font-family:'Space Grotesk',-apple-system,BlinkMacSystemFont,sans-serif; display:flex; flex-direction:column;">
 
   <header style="display:flex; align-items:flex-end; justify-content:space-between; padding:26px 44px 12px; gap:32px; flex-wrap:wrap;">
     <div>
@@ -28,7 +28,7 @@
         </span>
       </div>
       <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:3px; color:var(--ink-faint); text-transform:uppercase; margin-top:10px;">Mitigating heat spikes for high-density AI racks</div>
-      <h1 style="margin:7px 0 0; font-size:30px; font-weight:600; letter-spacing:-0.6px; color:var(--ink);">Nostromo Advanced Thermal Management</h1>
+      <h1 style="margin:7px 0 0; font-size:30px; font-weight:600; letter-spacing:-0.6px; color:var(--ink);">Nostromo Advanced Thermal Management Animator</h1>
     </div>
     <div style="display:flex; gap:22px; align-items:center; font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.5px; color:var(--ink-soft); flex-wrap:wrap;">
       <div style="display:flex; align-items:center; gap:8px;"><span style="width:22px; height:5px; border-radius:3px; display:inline-block; background:var(--warm);"></span>WARM COOLANT</div>
@@ -37,7 +37,7 @@
     </div>
   </header>
 
-  <main style="flex:1; display:flex; align-items:flex-end; justify-content:center; padding:0 28px 0;">
+  <main style="flex:0 1 auto; display:flex; align-items:flex-start; justify-content:center; padding:6px 28px 0;">
     <svg id="svgRoot" viewBox="-30 0 1600 778" style="width:100%; max-width:1340px; height:auto;">
       <defs>
         <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse">
@@ -62,7 +62,7 @@
       <path id="flowArrow3" d="M365,194 L700,194" fill="none" stroke="none" stroke-width="6" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
 
 
-      <text x="395" y="136" font-family="'IBM Plex Mono',monospace" font-size="24" letter-spacing="2" font-weight="600" fill="var(--warm-ink)">WARM COOLANT FROM RACK</text>
+      
       <polygon points="520,156 520,180 547,168" fill="var(--warm)"></polygon>
 
       <!-- COOL COOLANT supply (CDU -> rack) -->
@@ -162,8 +162,8 @@
       <!-- CDU (moved close to the racks) -->
       <rect x="700" y="120" width="300" height="560" rx="10" fill="var(--panel)" stroke="var(--line)" stroke-width="2"></rect>
       <rect x="710" y="130" width="280" height="540" rx="6" fill="var(--panel-2)" stroke="var(--line)" stroke-width="1"></rect>
-      <rect x="700" y="80" width="300" height="40" rx="6" fill="var(--panel-2)" stroke="var(--line)" stroke-width="1"></rect>
-      <text x="714" y="105" font-family="'IBM Plex Mono',monospace" font-size="14" letter-spacing="0.5" fill="var(--ink-soft)" text-anchor="start">CDU (COOLING DISTRIBUTION UNIT)</text>
+      <rect x="700" y="50" width="300" height="44" rx="6" fill="var(--panel-2)" stroke="var(--line)" stroke-width="1"></rect>
+      <text x="714" y="78" font-family="'IBM Plex Mono',monospace" font-size="14" letter-spacing="0.5" fill="var(--ink-soft)" text-anchor="start">CDU (COOLING DISTRIBUTION UNIT)</text>
 
       <!-- warm return enters the TOP of the CDU plate HX -->
       <path d="M700,194 L730,194 L730,150 L850,150 L850,180" class="warmpipe warmCdu" fill="none" stroke="var(--warm)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"></path>
