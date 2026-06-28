@@ -1,1100 +1,548 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nostromo Advanced Thermal Management</title>
+<title>Nostromo IceBrick — Thermal Management Animator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  html, body { margin: 0; padding: 0; }
-  @keyframes sensorPulse { 0%,100% { opacity:0.25; transform:scale(0.9); } 50% { opacity:0.85; transform:scale(1.12); } }
-  @keyframes signalFlow { to { stroke-dashoffset:-28; } }
-  @keyframes livePulse { 0%,100% { opacity:1; } 50% { opacity:0.28; } }
-  @keyframes breatheRed { 0%,100% { fill:#b51405; } 50% { fill:#ff5630; } }
-  @keyframes alarmBlink { 0%,100% { opacity:0.12; } 50% { opacity:0.95; } }
-  @keyframes signFlash { 0%,100% { opacity:1; } 50% { opacity:0.18; } }
+  :root[data-theme="light"]{
+    --bg:#eef2f6; --bg-hi:#ffffff; --grid:#dde4ea; --panel:#f7f9fb; --panel-2:#eef2f6;
+    --line:#c7d0d9; --line-strong:#aab6c1; --ink:#16202b; --ink-soft:#5a6672; --ink-faint:#8a96a1;
+    --warm:#e0921b; --warm-tint:#fff5e2; --warm-ink:#b8771c; --warm-hot:#e8480f;
+    --cool:#54a0e8; --cool-tint:#e7f1fb; --cool-ink:#2f6aa8;
+    --store:#0f3c86; --store-bright:#2f9bff; --store-tint:#dbe6fb; --store-ink:#0d3170;
+    --metal:#c2c9d1; --metal-2:#d6dbe1; --metal-head:#b8bfc8;
+    --btn-bg:#ffffff; --flow:#ffffff; --flow-op:0.85;
+  }
+  :root[data-theme="dark"]{
+    --bg:#0e151d; --bg-hi:#162232; --grid:#1b2733; --panel:#16212e; --panel-2:#1b2735;
+    --line:#2c3a48; --line-strong:#3d4e60; --ink:#dce6ef; --ink-soft:#94a3b2; --ink-faint:#6c7c8c;
+    --warm:#f0a52e; --warm-tint:#3a2c12; --warm-ink:#f3b864; --warm-hot:#ff6a2e;
+    --cool:#6fb1ef; --cool-tint:#11243a; --cool-ink:#a3caf4;
+    --store:#3a72d4; --store-bright:#5fc0ff; --store-tint:#13213f; --store-ink:#9bbcf0;
+    --metal:#2a3744; --metal-2:#212f3b; --metal-head:#33424f;
+    --btn-bg:#1b2735; --flow:#ffffff; --flow-op:0.8;
+  }
+  html{background:var(--bg);}
+  html,body{margin:0;padding:0;}
+  body{zoom:0.9;}
+  body{font-family:'Space Grotesk',-apple-system,BlinkMacSystemFont,sans-serif; color:var(--ink); background:radial-gradient(1200px 760px at 50% -12%, var(--bg-hi) 0%, var(--bg) 66%); min-height:100vh;}
+  header{display:flex; align-items:flex-end; justify-content:space-between; padding:22px 40px 8px; gap:26px; flex-wrap:wrap;}
+  .eyebrow{display:inline-flex; align-items:center; gap:7px; font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:2px; color:var(--warm-ink); text-transform:uppercase;}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--warm);display:inline-block;animation:livePulse 1.6s ease-in-out infinite;}
+  .sub{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:3px; color:var(--ink-faint); text-transform:uppercase; margin-top:9px;}
+  h1{margin:6px 0 0; font-size:26px; font-weight:600; letter-spacing:-0.5px;}
+  .legend{display:flex; gap:16px; align-items:center; font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.4px; color:var(--ink-soft); flex-wrap:wrap;}
+  .legend span.k{width:22px;height:5px;border-radius:3px;display:inline-block;}
+  .legend div{display:flex;align-items:center;gap:8px;}
+  .controls{display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
+  button.toggle{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.5px; color:var(--ink-soft); background:var(--btn-bg); border:1px solid var(--line-strong); border-radius:9px; padding:9px 14px; cursor:pointer; transition:all .15s ease; white-space:nowrap;}
+  button.toggle:hover{ border-color:var(--cool); color:var(--ink); }
+  main{display:flex; justify-content:center; padding:2px 20px 6px;}
+  svg{width:100%; max-width:1300px; height:auto;}
+  footer{padding:0 40px 18px; display:flex; align-items:center; gap:20px; flex-wrap:wrap;}
+  .scenBtn{font-family:'IBM Plex Mono',monospace; cursor:pointer; color:#fff; border-radius:9px; padding:12px 20px; font-size:13px; font-weight:700; letter-spacing:0.4px; white-space:nowrap; transition:filter .15s ease;}
+  .scenBtn.s1{ background:#c2410c; border:1px solid #9a3412; box-shadow:0 2px 8px rgba(194,65,12,0.28); }
+  .scenBtn.s2{ background:#1f7fc4; border:1px solid #1668a3; box-shadow:0 2px 8px rgba(31,127,196,0.3); }
+  .scenBtn:hover{ filter:brightness(1.08); }
+  #playBtn{font-family:'IBM Plex Mono',monospace; cursor:pointer; background:var(--btn-bg); color:var(--ink); border:1px solid var(--line-strong); border-radius:8px; padding:11px 18px; font-size:12px; letter-spacing:0.5px;}
+  #playBtn:disabled{ opacity:0.45; cursor:default; }
+  .tl{display:flex; align-items:center; gap:14px; flex:1; max-width:680px;}
+  .tl span.lbl{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:1px; color:var(--ink-faint); white-space:nowrap;}
+  #flowSlider{flex:1; accent-color:#1f7fc4; cursor:pointer;}
+  #flowReadout{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-soft); white-space:nowrap; width:300px;}
+  @keyframes flow{ to{ stroke-dashoffset:-34; } }
+  @keyframes flowShort{ to{ stroke-dashoffset:-18; } }
+  @keyframes livePulse{ 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+  @keyframes hotflash{ 0%,100%{fill:var(--warm);} 50%{fill:#ff2a00;} }
+  .flow{ stroke-dasharray:8 26; animation:flow 1.1s linear infinite; }
+  .flowS{ stroke-dasharray:5 13; animation:flowShort 0.58s linear infinite; }
+  rect.plate.hot{ animation:hotflash .8s ease-in-out infinite; }
+  #bannerOverheat,#bannerIntercept{ opacity:0; transition:opacity .3s ease; }
+  .ice{ transition:opacity 1.1s ease; }
+  @keyframes alarmBlink{ 0%,100%{opacity:1;} 50%{opacity:0.32;} }
+  @keyframes rackThrob{ 0%,100%{opacity:0.05;} 50%{opacity:0.34;} }
+  .rackpulse-on{ animation:rackThrob .7s ease-in-out infinite; }
+  @keyframes redThrob{ 0%,100%{ stroke-width:6; } 50%{ stroke-width:19; } }
+  .redpulse{ animation:redThrob .5s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce){ .redpulse{ animation:none; } }
+  @media (prefers-reduced-motion: reduce){ .flow,.flowS{ animation:none; } rect.plate.hot{ animation:none; } }
 </style>
 </head>
 <body>
-<div class="wrap" style="--bg:#eef2f6; --bg-hi:#ffffff; --grid:#dde4ea; --panel:#f7f9fb; --panel-2:#eef2f6; --line:#c7d0d9; --line-strong:#aab6c1; --ink:#16202b; --ink-soft:#5a6672; --ink-faint:#8a96a1; --warm:#e0921b; --warm-tint:#fff5e2; --warm-ink:#b8771c; --warm-hot:#e8480f; --cool:#2f7fd6; --cool-soft:#9ccaf2; --cool-tint:#e7f1fb; --cool-ink:#3f6fa8; --metal:#c2c9d1; --metal-2:#d6dbe1; --metal-head:#b8bfc8; --btn-bg:#ffffff; --halo:0.20; zoom:0.9; background:radial-gradient(1200px 760px at 50% -12%, var(--bg-hi) 0%, var(--bg) 66%); color:var(--ink); font-family:'Space Grotesk',-apple-system,BlinkMacSystemFont,sans-serif; display:flex; flex-direction:column;">
-
-  <header style="display:flex; align-items:flex-end; justify-content:space-between; padding:26px 44px 12px; gap:32px; flex-wrap:wrap;">
+  <header>
     <div>
-      <div style="display:flex; align-items:center; gap:12px;">
-        <span style="display:inline-flex; align-items:center; gap:7px; font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:2px; color:var(--warm-ink); text-transform:uppercase;">
-          <span style="width:7px; height:7px; border-radius:50%; background:var(--warm-hot); display:inline-block; animation:livePulse 1.6s ease-in-out infinite;"></span>Live telemetry
-        </span>
-      </div>
-      <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:3px; color:var(--ink-faint); text-transform:uppercase; margin-top:10px;">Mitigating heat spikes for high-density AI racks</div>
-      <h1 style="margin:7px 0 0; font-size:30px; font-weight:600; letter-spacing:-0.6px; color:var(--ink);">Nostromo Advanced Thermal Management Animator</h1>
+      <div class="eyebrow"><span class="dot"></span>Live telemetry</div>
+      <div class="sub">IceBrick supply-side trim · facility water uplift</div>
+      <h1>Nostromo Advanced Thermal Management</h1>
     </div>
-    <div style="display:flex; gap:22px; align-items:center; font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.5px; color:var(--ink-soft); flex-wrap:wrap;">
-      <div style="display:flex; align-items:center; gap:8px;"><span style="width:22px; height:5px; border-radius:3px; display:inline-block; background:var(--warm);"></span>WARM COOLANT</div>
-      <div style="display:flex; align-items:center; gap:8px;"><span style="width:22px; height:5px; border-radius:3px; display:inline-block; background:var(--cool);"></span>COOL COOLANT</div>
-      <div style="display:flex; align-items:center; gap:8px;"><span style="width:22px; height:5px; border-radius:3px; display:inline-block; background:var(--cool-soft);"></span>FACILITY WATER</div>
+    <div class="legend">
+      <div><span class="k" style="background:var(--warm)"></span>WARM RETURN</div>
+      <div><span class="k" style="background:var(--cool)"></span>COOL SUPPLY</div>
+      <div><span class="k" style="background:var(--store)"></span>ICEBRICK COLD</div>
+    </div>
+    <div class="controls">
+      <button class="toggle" id="unitBtn">°C &nbsp;·&nbsp; switch to °F</button>
+      <button class="toggle" id="themeBtn">Light &nbsp;·&nbsp; switch to dark</button>
     </div>
   </header>
 
-  <main style="flex:0 1 auto; display:flex; align-items:flex-start; justify-content:center; padding:6px 28px 0;">
-    <svg id="svgRoot" viewBox="-30 0 1600 778" style="width:100%; max-width:1340px; height:auto;">
+  <main>
+    <svg viewBox="0 0 1240 700" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animated IceBrick thermal loop">
       <defs>
         <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse">
           <path d="M34 0H0V34" fill="none" stroke="var(--grid)" stroke-width="1"></path>
         </pattern>
-        <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+        <radialGradient id="heatGlow">
+          <stop offset="0%"  stop-color="#ff2a00" stop-opacity="0.98"></stop>
+          <stop offset="35%" stop-color="#ff3b14" stop-opacity="0.62"></stop>
+          <stop offset="100%" stop-color="#ff3b14" stop-opacity="0"></stop>
+        </radialGradient>
+        <radialGradient id="coldGlow">
+          <stop offset="0%"  stop-color="#2f9bff" stop-opacity="0.98"></stop>
+          <stop offset="35%" stop-color="#3aa5ff" stop-opacity="0.62"></stop>
+          <stop offset="100%" stop-color="#3aa5ff" stop-opacity="0"></stop>
+        </radialGradient>
+        <filter id="fluffy" x="-120%" y="-120%" width="340%" height="340%">
           <feGaussianBlur stdDeviation="5"></feGaussianBlur>
         </filter>
-        <radialGradient id="ballGrad" cx="35%" cy="30%" r="75%">
-          <stop offset="0%" stop-color="#ffffff"></stop>
-          <stop offset="35%" stop-color="#ff6b2b"></stop>
-          <stop offset="100%" stop-color="#cc1a00"></stop>
-        </radialGradient>
       </defs>
+      <rect x="0" y="0" width="1240" height="700" fill="url(#grid)" opacity="0.7"></rect>
 
-      <rect x="0" y="0" width="1400" height="780" fill="url(#grid)" opacity="0.7"></rect>
-      <line x1="0" y1="690" x2="1400" y2="690" stroke="var(--line)" stroke-width="2"></line>
-
-      <!-- WARM COOLANT return (rack -> CDU) -->
-      <path d="M365,194 L700,194" class="warmpipe warmMain" fill="none" stroke="var(--warm)" stroke-width="20" stroke-linecap="round" opacity="var(--halo)" filter="url(#glow)"></path>
-      <path d="M365,194 L700,194" class="warmpipe warmMain" fill="none" stroke="var(--warm)" stroke-width="13" stroke-linecap="round"></path>
-      <path id="flowArrow3" d="M365,194 L700,194" fill="none" stroke="none" stroke-width="6" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-
-
-      
-      <polygon points="520,156 520,180 547,168" fill="var(--warm)"></polygon>
-
-      <!-- COOL COOLANT supply (CDU -> rack) -->
-      <path d="M850,700 L55,700 L55,194" fill="none" stroke="var(--cool)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" opacity="var(--halo)" filter="url(#glow)"></path>
-      <path id="coolSupplyBottom" d="M850,700 L55,700 L55,194" fill="none" stroke="var(--cool)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"></path>
-      <path id="flowArrow4" d="M850,700 L55,700 L55,194" fill="none" stroke="none" stroke-width="6" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-      <polygon points="540,730 540,754 518,742" fill="var(--cool-soft)"></polygon>
-      <text x="560" y="748" font-family="'IBM Plex Mono',monospace" font-size="18" letter-spacing="2" font-weight="600" fill="var(--cool-ink)">COOLED COOLANT TO RACK</text>
-      <rect x="360" y="712" width="90" height="36" rx="6" fill="var(--cool-tint)" stroke="var(--cool)" stroke-width="2"></rect>
-      <text x="365" y="726" font-family="'IBM Plex Mono',monospace" font-size="9" fill="var(--ink-faint)">SUPPLY TEMP</text>
-      <text id="coolTempLabel" x="405" y="744" font-family="'IBM Plex Mono',monospace" font-size="18" font-weight="700" fill="var(--cool)" text-anchor="middle">89.3°F</text>
-
-      <!-- SERVER RACK -->
-      <rect x="70" y="110" width="300" height="560" rx="10" fill="var(--metal-head)" stroke="var(--line-strong)" stroke-width="2"></rect>
-      <rect x="80" y="120" width="280" height="540" rx="6" fill="var(--metal-2)" stroke="var(--line)" stroke-width="1"></rect>
-      <rect x="70" y="50" width="300" height="44" rx="6" fill="var(--metal-head)" stroke="var(--line-strong)" stroke-width="1"></rect>
-      <text x="220" y="78" font-family="'IBM Plex Mono',monospace" font-size="15" letter-spacing="0.5" fill="var(--ink)" text-anchor="middle">LIQUID-COOLED AI SERVER RACK</text>
-
-      <path d="M365,194 L365,594" class="warmpipe warmRiser" fill="none" stroke="var(--warm)" stroke-width="16" stroke-linecap="round"></path>
-      <path id="flowArrow8" d="M365,594 L365,194" fill="none" stroke="none" stroke-width="4.5" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-
-      <!-- tray 1 -->
+      <!-- ===== STRUCTURES (drawn first, piping goes on top) ===== -->
+      <!-- server rack -->
+      <rect x="60" y="64" width="300" height="40" rx="6" fill="var(--metal-head)" stroke="var(--line-strong)" stroke-width="1"></rect>
+      <text x="210" y="89" font-family="'IBM Plex Mono',monospace" font-size="13" letter-spacing="0.5" fill="var(--ink)" text-anchor="middle">LIQUID-COOLED AI SERVER RACK</text>
+      <rect x="60" y="120" width="300" height="470" rx="10" fill="var(--metal-head)" stroke="var(--line-strong)" stroke-width="2"></rect>
+      <rect x="72" y="132" width="276" height="446" rx="6" fill="var(--metal-2)" stroke="var(--line)" stroke-width="1"></rect>
       <g>
-        <rect x="115" y="150" width="210" height="88" rx="4" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <path class="coolIsle" data-ty="194" d="M55,194 L115,194" fill="none" stroke="var(--cool)" stroke-width="7" stroke-linecap="round"></path>
-        <path d="M325,194 L365,194" fill="none" class="warmpipe warmIsle" stroke="var(--warm)" stroke-width="7" stroke-linecap="round"></path>
-        <path id="flowArrow30" d="M55,194 L115,194" fill="none" stroke="none" stroke-width="3.5" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-        <path id="flowArrow35" d="M325,194 L365,194" fill="none" stroke="none" stroke-width="3.5" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-        <rect x="145" y="179" width="50" height="30" rx="3" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <rect x="203" y="179" width="50" height="30" rx="3" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <rect x="261" y="179" width="50" height="30" rx="3" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <rect x="158" y="185" class="cplate" width="24" height="18" rx="2" fill="var(--cool-soft)"></rect>
-        <rect x="216" y="185" class="cplate" width="24" height="18" rx="2" fill="var(--cool-soft)"></rect>
-        <rect x="274" y="185" class="cplate" width="24" height="18" rx="2" fill="var(--cool-soft)"></rect>
+        <rect x="116" y="150" width="196" height="70" rx="5" fill="var(--cool-tint)" stroke="var(--cool)" stroke-width="0.8" opacity="0.9"></rect>
+        <rect class="plate" x="132" y="168" width="44" height="34" rx="3" fill="var(--cool)" opacity="0.6"></rect>
+        <rect class="plate" x="192" y="168" width="44" height="34" rx="3" fill="var(--cool)" opacity="0.6"></rect>
+        <rect class="plate" x="252" y="168" width="44" height="34" rx="3" fill="var(--cool)" opacity="0.6"></rect>
       </g>
-      <!-- tray 2 -->
       <g>
-        <rect x="115" y="250" width="210" height="88" rx="4" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <path class="coolIsle" data-ty="294" d="M55,294 L115,294" fill="none" stroke="var(--cool)" stroke-width="7" stroke-linecap="round"></path>
-        <path d="M325,294 L365,294" fill="none" class="warmpipe warmIsle" stroke="var(--warm)" stroke-width="7" stroke-linecap="round"></path>
-        <path id="flowArrow31" d="M55,294 L115,294" fill="none" stroke="none" stroke-width="3.5" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-        <path id="flowArrow36" d="M325,294 L365,294" fill="none" stroke="none" stroke-width="3.5" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-        <rect x="145" y="279" width="50" height="30" rx="3" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <rect x="203" y="279" width="50" height="30" rx="3" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <rect x="261" y="279" width="50" height="30" rx="3" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <rect x="158" y="285" class="cplate" width="24" height="18" rx="2" fill="var(--cool-soft)"></rect>
-        <rect x="216" y="285" class="cplate" width="24" height="18" rx="2" fill="var(--cool-soft)"></rect>
-        <rect x="274" y="285" class="cplate" width="24" height="18" rx="2" fill="var(--cool-soft)"></rect>
+        <rect x="116" y="234" width="196" height="70" rx="5" fill="var(--cool-tint)" stroke="var(--cool)" stroke-width="0.8" opacity="0.9"></rect>
+        <rect class="plate" x="132" y="252" width="44" height="34" rx="3" fill="var(--cool)" opacity="0.6"></rect>
+        <rect class="plate" x="192" y="252" width="44" height="34" rx="3" fill="var(--cool)" opacity="0.6"></rect>
+        <rect class="plate" x="252" y="252" width="44" height="34" rx="3" fill="var(--cool)" opacity="0.6"></rect>
       </g>
-      <!-- tray 3 -->
       <g>
-        <rect x="115" y="350" width="210" height="88" rx="4" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <path class="coolIsle" data-ty="394" d="M55,394 L115,394" fill="none" stroke="var(--cool)" stroke-width="7" stroke-linecap="round"></path>
-        <path d="M325,394 L365,394" fill="none" class="warmpipe warmIsle" stroke="var(--warm)" stroke-width="7" stroke-linecap="round"></path>
-        <path id="flowArrow32" d="M55,394 L115,394" fill="none" stroke="none" stroke-width="3.5" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-        <path id="flowArrow37" d="M325,394 L365,394" fill="none" stroke="none" stroke-width="3.5" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-        <rect x="145" y="379" width="50" height="30" rx="3" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <rect x="203" y="379" width="50" height="30" rx="3" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <rect x="261" y="379" width="50" height="30" rx="3" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <rect x="158" y="385" class="cplate" width="24" height="18" rx="2" fill="var(--cool-soft)"></rect>
-        <rect x="216" y="385" class="cplate" width="24" height="18" rx="2" fill="var(--cool-soft)"></rect>
-        <rect x="274" y="385" class="cplate" width="24" height="18" rx="2" fill="var(--cool-soft)"></rect>
+        <rect x="116" y="318" width="196" height="70" rx="5" fill="var(--cool-tint)" stroke="var(--cool)" stroke-width="0.8" opacity="0.9"></rect>
+        <rect class="plate" x="132" y="336" width="44" height="34" rx="3" fill="var(--cool)" opacity="0.6"></rect>
+        <rect class="plate" x="192" y="336" width="44" height="34" rx="3" fill="var(--cool)" opacity="0.6"></rect>
+        <rect class="plate" x="252" y="336" width="44" height="34" rx="3" fill="var(--cool)" opacity="0.6"></rect>
       </g>
-      <!-- tray 4 -->
       <g>
-        <rect x="115" y="450" width="210" height="88" rx="4" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <path class="coolIsle" data-ty="494" d="M55,494 L115,494" fill="none" stroke="var(--cool)" stroke-width="7" stroke-linecap="round"></path>
-        <path d="M325,494 L365,494" fill="none" class="warmpipe warmIsle" stroke="var(--warm)" stroke-width="7" stroke-linecap="round"></path>
-        <path id="flowArrow33" d="M55,494 L115,494" fill="none" stroke="none" stroke-width="3.5" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-        <path id="flowArrow38" d="M325,494 L365,494" fill="none" stroke="none" stroke-width="3.5" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-        <rect x="145" y="479" width="50" height="30" rx="3" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <rect x="203" y="479" width="50" height="30" rx="3" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <rect x="261" y="479" width="50" height="30" rx="3" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <rect x="158" y="485" class="cplate" width="24" height="18" rx="2" fill="var(--cool-soft)"></rect>
-        <rect x="216" y="485" class="cplate" width="24" height="18" rx="2" fill="var(--cool-soft)"></rect>
-        <rect x="274" y="485" class="cplate" width="24" height="18" rx="2" fill="var(--cool-soft)"></rect>
+        <rect x="116" y="402" width="196" height="70" rx="5" fill="var(--cool-tint)" stroke="var(--cool)" stroke-width="0.8" opacity="0.9"></rect>
+        <rect class="plate" x="132" y="420" width="44" height="34" rx="3" fill="var(--cool)" opacity="0.6"></rect>
+        <rect class="plate" x="192" y="420" width="44" height="34" rx="3" fill="var(--cool)" opacity="0.6"></rect>
+        <rect class="plate" x="252" y="420" width="44" height="34" rx="3" fill="var(--cool)" opacity="0.6"></rect>
       </g>
-      <!-- tray 5 -->
       <g>
-        <rect x="115" y="550" width="210" height="88" rx="4" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <path class="coolIsle" data-ty="594" d="M55,594 L115,594" fill="none" stroke="var(--cool)" stroke-width="7" stroke-linecap="round"></path>
-        <path d="M325,594 L365,594" fill="none" class="warmpipe warmIsle" stroke="var(--warm)" stroke-width="7" stroke-linecap="round"></path>
-        <path id="flowArrow34" d="M55,594 L115,594" fill="none" stroke="none" stroke-width="3.5" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-        <path id="flowArrow39" d="M325,594 L365,594" fill="none" stroke="none" stroke-width="3.5" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-        <rect x="145" y="579" width="50" height="30" rx="3" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <rect x="203" y="579" width="50" height="30" rx="3" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <rect x="261" y="579" width="50" height="30" rx="3" fill="var(--cool-tint)" stroke="var(--cool-soft)" stroke-width="1"></rect>
-        <rect x="158" y="585" class="cplate" width="24" height="18" rx="2" fill="var(--cool-soft)"></rect>
-        <rect x="216" y="585" class="cplate" width="24" height="18" rx="2" fill="var(--cool-soft)"></rect>
-        <rect x="274" y="585" class="cplate" width="24" height="18" rx="2" fill="var(--cool-soft)"></rect>
+        <rect x="116" y="486" width="196" height="70" rx="5" fill="var(--cool-tint)" stroke="var(--cool)" stroke-width="0.8" opacity="0.9"></rect>
+        <rect class="plate" x="132" y="504" width="44" height="34" rx="3" fill="var(--cool)" opacity="0.6"></rect>
+        <rect class="plate" x="192" y="504" width="44" height="34" rx="3" fill="var(--cool)" opacity="0.6"></rect>
+        <rect class="plate" x="252" y="504" width="44" height="34" rx="3" fill="var(--cool)" opacity="0.6"></rect>
+      </g>
+      <text x="312" y="572" font-family="'IBM Plex Mono',monospace" font-size="9.5" letter-spacing="0.5" fill="var(--ink-faint)" text-anchor="end">cold plates · per-tray manifolds</text>
+
+      <!-- CDU shell -->
+      <rect x="640" y="64" width="152" height="40" rx="6" fill="var(--panel-2)" stroke="var(--line)" stroke-width="1"></rect>
+      <text x="716" y="89" font-family="'IBM Plex Mono',monospace" font-size="13" letter-spacing="1" fill="var(--ink-soft)" text-anchor="middle">CDU</text>
+      <rect x="640" y="120" width="152" height="470" rx="10" fill="var(--panel)" stroke="var(--line)" stroke-width="2"></rect>
+      <rect x="652" y="132" width="128" height="446" rx="6" fill="var(--panel-2)" stroke="var(--line)" stroke-width="1"></rect>
+
+      <!-- ===== PIPING (on top of the structures) ===== -->
+      <!-- per-tray COOL supply branches (left riser -> tray) -->
+      <g>
+        <line class="cbr" data-y="185" x1="84" y1="185" x2="116" y2="185" stroke="var(--cool)" stroke-width="9" stroke-linecap="round"></line>
+        <line class="cbr" data-y="269" x1="84" y1="269" x2="116" y2="269" stroke="var(--cool)" stroke-width="9" stroke-linecap="round"></line>
+        <line class="cbr" data-y="353" x1="84" y1="353" x2="116" y2="353" stroke="var(--cool)" stroke-width="9" stroke-linecap="round"></line>
+        <line class="cbr" data-y="437" x1="84" y1="437" x2="116" y2="437" stroke="var(--cool)" stroke-width="9" stroke-linecap="round"></line>
+        <line class="cbr" data-y="521" x1="84" y1="521" x2="116" y2="521" stroke="var(--cool)" stroke-width="9" stroke-linecap="round"></line>
+        <line x1="84" y1="185" x2="116" y2="185" stroke="var(--flow)" stroke-opacity="var(--flow-op)" stroke-width="4" stroke-linecap="round" class="flowS"></line>
+        <line x1="84" y1="269" x2="116" y2="269" stroke="var(--flow)" stroke-opacity="var(--flow-op)" stroke-width="4" stroke-linecap="round" class="flowS"></line>
+        <line x1="84" y1="353" x2="116" y2="353" stroke="var(--flow)" stroke-opacity="var(--flow-op)" stroke-width="4" stroke-linecap="round" class="flowS"></line>
+        <line x1="84" y1="437" x2="116" y2="437" stroke="var(--flow)" stroke-opacity="var(--flow-op)" stroke-width="4" stroke-linecap="round" class="flowS"></line>
+        <line x1="84" y1="521" x2="116" y2="521" stroke="var(--flow)" stroke-opacity="var(--flow-op)" stroke-width="4" stroke-linecap="round" class="flowS"></line>
+      </g>
+      <!-- per-tray WARM return branches (tray -> right riser) -->
+      <g>
+        <line class="wbr" data-y="185" x1="312" y1="185" x2="340" y2="185" stroke="var(--warm)" stroke-width="9" stroke-linecap="round"></line>
+        <line class="wbr" data-y="269" x1="312" y1="269" x2="340" y2="269" stroke="var(--warm)" stroke-width="9" stroke-linecap="round"></line>
+        <line class="wbr" data-y="353" x1="312" y1="353" x2="340" y2="353" stroke="var(--warm)" stroke-width="9" stroke-linecap="round"></line>
+        <line class="wbr" data-y="437" x1="312" y1="437" x2="340" y2="437" stroke="var(--warm)" stroke-width="9" stroke-linecap="round"></line>
+        <line class="wbr" data-y="521" x1="312" y1="521" x2="340" y2="521" stroke="var(--warm)" stroke-width="9" stroke-linecap="round"></line>
+        <line x1="312" y1="185" x2="340" y2="185" stroke="var(--flow)" stroke-opacity="var(--flow-op)" stroke-width="4" stroke-linecap="round" class="flowS"></line>
+        <line x1="312" y1="269" x2="340" y2="269" stroke="var(--flow)" stroke-opacity="var(--flow-op)" stroke-width="4" stroke-linecap="round" class="flowS"></line>
+        <line x1="312" y1="353" x2="340" y2="353" stroke="var(--flow)" stroke-opacity="var(--flow-op)" stroke-width="4" stroke-linecap="round" class="flowS"></line>
+        <line x1="312" y1="437" x2="340" y2="437" stroke="var(--flow)" stroke-opacity="var(--flow-op)" stroke-width="4" stroke-linecap="round" class="flowS"></line>
+        <line x1="312" y1="521" x2="340" y2="521" stroke="var(--flow)" stroke-opacity="var(--flow-op)" stroke-width="4" stroke-linecap="round" class="flowS"></line>
       </g>
 
-      <text x="300" y="660" font-family="'IBM Plex Mono',monospace" font-size="9.5" letter-spacing="0.5" fill="var(--ink-faint)" text-anchor="end">cold plates · per-tray manifolds</text>
-
-      <!-- per-tray temp badges moved below (drawn on top of the heat-wave front) -->
-
-      <!-- CDU (moved close to the racks) -->
-      <rect x="700" y="120" width="300" height="560" rx="10" fill="var(--panel)" stroke="var(--line)" stroke-width="2"></rect>
-      <rect x="710" y="130" width="280" height="540" rx="6" fill="var(--panel-2)" stroke="var(--line)" stroke-width="1"></rect>
-      <rect x="700" y="50" width="300" height="44" rx="6" fill="var(--panel-2)" stroke="var(--line)" stroke-width="1"></rect>
-      <text x="714" y="78" font-family="'IBM Plex Mono',monospace" font-size="14" letter-spacing="0.5" fill="var(--ink-soft)" text-anchor="start">CDU (COOLING DISTRIBUTION UNIT)</text>
-
-      <!-- warm return enters the TOP of the CDU plate HX -->
-      <path d="M700,194 L730,194 L730,150 L850,150 L850,180" class="warmpipe warmCdu" fill="none" stroke="var(--warm)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"></path>
-      <path id="flowArrow22" d="M700,194 L730,194 L730,150 L850,150 L850,180" fill="none" stroke="none" stroke-width="5" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-
-      <!-- vertical cooled supply: CDU HX -> pump -> IceBrick HX -> bottom run -->
-      <path id="coolSupplyV" d="M850,288 L850,700" fill="none" stroke="var(--cool)" stroke-width="13" stroke-linecap="round"></path>
-      <path id="flowArrow23" d="M850,288 L850,700" fill="none" stroke="none" stroke-width="5" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-
-      <!-- pump, between the CDU HX and the IceBrick HX -->
-      <g id="pumpGroup">
-      <circle cx="850" cy="370" r="26" fill="var(--panel)" stroke="var(--line-strong)" stroke-width="2"></circle>
-      <polygon points="838,357 862,357 850,382" fill="var(--ink-soft)"></polygon>
-      <text x="892" y="374" font-family="'IBM Plex Mono',monospace" font-size="9" letter-spacing="1" fill="var(--ink-soft)">PUMP</text>
+      <!-- WARM return: right riser -> across to CDU -> descend to CDU HX top -->
+      <path d="M340,521 V160 H716 V448" fill="none" stroke="var(--warm)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"></path>
+      <!-- COOL supply: CDU HX bottom -> pump -> bottom run -> left riser -> trays -->
+      <path d="M716,512 V644 H84 V185" fill="none" stroke="var(--cool)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"></path>
+      <!-- facility supply: facility -> (through IceBrick HX when present) -> CDU HX cold side -->
+      <path d="M1196,470 H774" fill="none" stroke="var(--cool)" stroke-width="11" stroke-linecap="round"></path>
+      <!-- facility return: CDU HX -> down -> back to facility (bypasses IceBrick HX) -->
+      <path d="M774,495 H794 V560 H1196" fill="none" stroke="var(--warm)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></path>
+      <!-- store loop (IceBrick) -->
+      <g class="ice" style="opacity:0;">
+      <path d="M850,190 V440" fill="none" stroke="var(--cool)" stroke-width="11" stroke-linecap="round"></path>
+      <path d="M910,440 V190" fill="none" stroke="var(--cool)" stroke-width="11" stroke-linecap="round"></path>
       </g>
 
-      <!-- Gasketed plate-and-frame heat exchanger (top of CDU, fed from top) -->
-      <g id="cduHXGroup">
-      <line x1="772" y1="199" x2="924" y2="199" stroke="var(--line-strong)" stroke-width="2.5" stroke-linecap="round"></line>
-      <line x1="772" y1="269" x2="924" y2="269" stroke="var(--line-strong)" stroke-width="2.5" stroke-linecap="round"></line>
-      <rect x="792" y="184" width="116" height="100" rx="2" fill="#d9dee4" stroke="var(--line-strong)" stroke-width="1.5"></rect>
-      <g stroke="var(--ink-faint)" stroke-width="1" opacity="0.8">
-        <line x1="796" y1="186" x2="796" y2="282"></line>
-        <line x1="799" y1="186" x2="799" y2="282"></line>
-        <line x1="802" y1="186" x2="802" y2="282"></line>
-        <line x1="805" y1="186" x2="805" y2="282"></line>
-        <line x1="808" y1="186" x2="808" y2="282"></line>
-        <line x1="811" y1="186" x2="811" y2="282"></line>
-        <line x1="814" y1="186" x2="814" y2="282"></line>
-        <line x1="817" y1="186" x2="817" y2="282"></line>
-        <line x1="820" y1="186" x2="820" y2="282"></line>
-        <line x1="823" y1="186" x2="823" y2="282"></line>
-        <line x1="826" y1="186" x2="826" y2="282"></line>
-        <line x1="829" y1="186" x2="829" y2="282"></line>
-        <line x1="832" y1="186" x2="832" y2="282"></line>
-        <line x1="835" y1="186" x2="835" y2="282"></line>
-        <line x1="838" y1="186" x2="838" y2="282"></line>
-        <line x1="841" y1="186" x2="841" y2="282"></line>
-        <line x1="844" y1="186" x2="844" y2="282"></line>
-        <line x1="847" y1="186" x2="847" y2="282"></line>
-        <line x1="850" y1="186" x2="850" y2="282"></line>
-        <line x1="853" y1="186" x2="853" y2="282"></line>
-        <line x1="856" y1="186" x2="856" y2="282"></line>
-        <line x1="859" y1="186" x2="859" y2="282"></line>
-        <line x1="862" y1="186" x2="862" y2="282"></line>
-        <line x1="865" y1="186" x2="865" y2="282"></line>
-        <line x1="868" y1="186" x2="868" y2="282"></line>
-        <line x1="871" y1="186" x2="871" y2="282"></line>
-        <line x1="874" y1="186" x2="874" y2="282"></line>
-        <line x1="877" y1="186" x2="877" y2="282"></line>
-        <line x1="880" y1="186" x2="880" y2="282"></line>
-        <line x1="883" y1="186" x2="883" y2="282"></line>
-        <line x1="886" y1="186" x2="886" y2="282"></line>
-        <line x1="889" y1="186" x2="889" y2="282"></line>
-        <line x1="892" y1="186" x2="892" y2="282"></line>
-        <line x1="895" y1="186" x2="895" y2="282"></line>
-        <line x1="898" y1="186" x2="898" y2="282"></line>
-        <line x1="901" y1="186" x2="901" y2="282"></line>
-        <line x1="904" y1="186" x2="904" y2="282"></line>
+      <!-- ===== TRAVELING SPIKE WAVES (revealed via dashoffset) ===== -->
+      <path id="heatHalo" d="M340,521 V160 H716 V448" fill="none" stroke="var(--warm-hot)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" opacity="0" style="pointer-events:none;"></path>
+      <path id="heatWave" d="M340,521 V160 H716 V448" fill="none" stroke="var(--warm-hot)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0" style="pointer-events:none;"></path>
+      <path id="heatPulse" class="redpulse" d="M340,521 V160 H716 V448" fill="none" stroke="#ff2a00" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0" style="pointer-events:none;"></path>
+      <path id="warmSupply" d="M716,512 V644 H84 V185" fill="none" stroke="#efb02a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0" style="pointer-events:none;"></path>
+      <path id="coldStore" d="M850,190 V440" fill="none" stroke="var(--store)" stroke-width="12" stroke-linecap="round" opacity="0" style="pointer-events:none;"></path>
+      <path id="storeReturn" d="M910,440 V190" fill="none" stroke="#efb02a" stroke-width="12" stroke-linecap="round" opacity="0" style="pointer-events:none;"></path>
+      <path id="coldFac" d="M820,470 H774" fill="none" stroke="var(--store)" stroke-width="11" stroke-linecap="round" opacity="0" style="pointer-events:none;"></path>
+      <path id="coldSupply" d="M716,512 V644 H84 V185" fill="none" stroke="var(--cool)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0" style="pointer-events:none;"></path>
+      <path id="facReturnRed" class="redpulse" d="M774,495 H794 V560 H1196" fill="none" stroke="var(--warm-hot)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity="0" style="pointer-events:none;"></path>
+      <!-- white moving dashes, always on top of any pipe colour -->
+      <g id="topflow" style="pointer-events:none;">
+        <path d="M340,521 V160 H716 V448" fill="none" stroke="var(--flow)" stroke-opacity="var(--flow-op)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" class="flow"></path>
+        <path d="M716,512 V644 H84 V185" fill="none" stroke="var(--flow)" stroke-opacity="var(--flow-op)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" class="flow"></path>
+        <path d="M1196,470 H774" fill="none" stroke="var(--flow)" stroke-opacity="var(--flow-op)" stroke-width="5" stroke-linecap="round" class="flow"></path>
+        <path d="M774,495 H794 V560 H1196" fill="none" stroke="var(--flow)" stroke-opacity="var(--flow-op)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="flow"></path>
+        <path class="flow ice" d="M910,440 V190" fill="none" stroke="var(--flow)" stroke-opacity="var(--flow-op)" stroke-width="5" stroke-linecap="round" style="opacity:0;"></path>
+        <path class="flow ice" d="M850,190 V440" fill="none" stroke="var(--flow)" stroke-opacity="var(--flow-op)" stroke-width="5" stroke-linecap="round" style="opacity:0;"></path>
       </g>
-      <rect x="793" y="185" width="114" height="16" fill="var(--warm-tint)" opacity="0.5"></rect>
-      <rect x="793" y="267" width="114" height="16" fill="var(--cool-tint)" opacity="0.5"></rect>
-      <rect x="777" y="180" width="17" height="108" rx="3" fill="var(--metal-2)" stroke="var(--line-strong)" stroke-width="1.5"></rect>
-      <circle cx="785" cy="197" r="3" fill="var(--panel)" stroke="var(--line-strong)" stroke-width="1.2"></circle>
-      <circle cx="785" cy="271" r="3" fill="var(--panel)" stroke="var(--line-strong)" stroke-width="1.2"></circle>
-      <rect x="906" y="180" width="15" height="108" rx="3" fill="var(--metal-2)" stroke="var(--line-strong)" stroke-width="1.5"></rect>
-      <rect x="918" y="194" width="9" height="10" rx="1.5" fill="var(--metal-head)" stroke="var(--line-strong)" stroke-width="1"></rect>
-      <rect x="918" y="264" width="9" height="10" rx="1.5" fill="var(--metal-head)" stroke="var(--line-strong)" stroke-width="1"></rect>
-      <rect x="805" y="226" width="90" height="17" rx="3" fill="#eef1f4" opacity="0.92"></rect>
-      <text x="850" y="238" font-family="'IBM Plex Mono',monospace" font-size="10.5" letter-spacing="0.5" fill="var(--ink)" text-anchor="middle">PLATE HX</text>
+      <circle id="facFront" cx="774" cy="495" r="0" fill="url(#heatGlow)" filter="url(#fluffy)" opacity="0" style="pointer-events:none;"></circle>
+      <circle id="heatFront" cx="340" cy="521" r="0" fill="url(#heatGlow)" filter="url(#fluffy)" opacity="0" style="pointer-events:none;"></circle>
+      <circle id="ping1" cx="340" cy="521" r="0" fill="none" stroke="#ff2a00" stroke-width="3" opacity="0" style="pointer-events:none;"></circle>
+      <circle id="ping2" cx="340" cy="521" r="0" fill="none" stroke="#ff2a00" stroke-width="3" opacity="0" style="pointer-events:none;"></circle>
+      <circle id="ping3" cx="340" cy="521" r="0" fill="none" stroke="#ff2a00" stroke-width="3" opacity="0" style="pointer-events:none;"></circle>
+      <circle id="coldFront" cx="716" cy="512" r="0" fill="url(#coldGlow)" filter="url(#fluffy)" opacity="0" style="pointer-events:none;"></circle>
+      <circle id="facColdFront" cx="820" cy="470" r="0" fill="url(#coldGlow)" filter="url(#fluffy)" opacity="0" style="pointer-events:none;"></circle>
+      <circle id="coldStoreFront" cx="850" cy="190" r="0" fill="url(#coldGlow)" filter="url(#fluffy)" opacity="0" style="pointer-events:none;"></circle>
+
+      <!-- ===== COMPONENTS (on top of piping) ===== -->
+      <!-- pump -->
+      <g>
+        <circle cx="716" cy="560" r="22" fill="var(--panel)" stroke="var(--line-strong)" stroke-width="2"></circle>
+        <polygon points="706,549 726,549 716,570" fill="var(--ink-soft)"></polygon>
+        <text x="746" y="564" font-family="'IBM Plex Mono',monospace" font-size="9" letter-spacing="1" fill="var(--ink-soft)">PUMP</text>
       </g>
-
-      <!-- expansion tank -->
-      <path d="M940,212 L985,212" fill="none" stroke="var(--line)" stroke-width="6" stroke-linecap="round"></path>
-      <rect x="940" y="300" width="50" height="80" rx="8" fill="var(--panel)" stroke="var(--line-strong)" stroke-width="2"></rect>
-      <ellipse cx="965" cy="300" rx="25" ry="6" fill="var(--panel-2)" stroke="var(--line-strong)" stroke-width="2"></ellipse>
-      <rect x="942" y="340" width="46" height="38" fill="var(--cool-soft)" opacity="0.5"></rect>
-      <text x="965" y="396" font-family="'IBM Plex Mono',monospace" font-size="9" fill="var(--ink-soft)" text-anchor="middle">EXP. TANK</text>
-
-      <!-- facility / technical water connects to the CDU plate HX (NOT the IceBrick) -->
-      <path d="M921,205 L1320,205" fill="none" stroke="var(--cool)" stroke-width="11" stroke-linecap="round"></path>
-      <path id="flowArrow40" d="M1320,205 L921,205" fill="none" stroke="none" stroke-width="5" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-      <path d="M921,263 L1320,263" fill="none" stroke="var(--warm)" stroke-width="11" stroke-linecap="round"></path>
-      <path id="flowArrow41" d="M921,263 L1320,263" fill="none" stroke="none" stroke-width="5" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-      <text x="1140" y="197" font-family="'IBM Plex Mono',monospace" font-size="8" fill="var(--cool)">supply</text>
-      <text x="1140" y="279" font-family="'IBM Plex Mono',monospace" font-size="8" fill="var(--warm-ink)">return</text>
-      <text x="1120" y="240" font-family="'IBM Plex Mono',monospace" font-size="10" letter-spacing="0.8" fill="var(--ink-soft)" text-anchor="middle">FACILITY WATER</text>
-
-      <!-- traveling heat-wave overlay: red is revealed along the warm path from rack to CDU -->
-      <path id="heatWaveHalo" d="M365,594 L365,194 L700,194 L730,194 L730,150 L850,150 L850,288" fill="none" stroke="#ff3b13" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)" opacity="0" style="pointer-events:none;"></path>
-      <path id="heatWave" d="M365,594 L365,194 L700,194 L730,194 L730,150 L850,150 L850,288" fill="none" stroke="#d81e05" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0" style="pointer-events:none;"></path>
-      <path id="coldWave" d="M365,594 L365,194 L700,194 L730,194 L730,150 L850,150 L850,288" fill="none" stroke="#f2b01e" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0" style="pointer-events:none;"></path>
-      <circle id="sensorPulseRing" cx="365" cy="594" r="24" fill="#ff2d1a" opacity="0" filter="url(#glow)" style="pointer-events:none;"></circle>
-
-      <!-- phase 2 (overheat): heat rejected to dry coolers, supply warms back to racks -->
-      <path id="revealDryRed" d="M921,263 L1320,263" fill="none" stroke="#d81e05" stroke-width="11" stroke-linecap="round" opacity="0" style="pointer-events:none;"></path>
-      <path id="revealSupplyYellow" d="M850,288 L850,700 L55,700 L55,194" fill="none" stroke="#f2b01e" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0" style="pointer-events:none;"></path>
-      <path id="guideUnderHX" d="M850,288 L850,460" fill="none" stroke="none"></path>
-      <path id="guideToDry" d="M921,263 L1320,263" fill="none" stroke="none"></path>
-      <path id="guideSupply" d="M850,288 L850,700 L55,700 L55,194" fill="none" stroke="none"></path>
-      <circle id="overBall" cx="1165" cy="330" r="20" fill="#d81e05" opacity="0" filter="url(#glow)" style="pointer-events:none;"></circle>
-      <rect id="rackAlarm" x="70" y="110" width="300" height="560" rx="10" fill="none" stroke="#ff1e00" stroke-width="6" opacity="0" style="pointer-events:none;"></rect>
-      <g id="overheatSign" opacity="0" style="pointer-events:none;">
-        <rect x="540" y="366" width="306" height="74" rx="14" fill="#b00d00" stroke="#ff5630" stroke-width="3" filter="url(#glow)"></rect>
-        <rect x="540" y="366" width="306" height="74" rx="14" fill="#b00d00" stroke="#ff5630" stroke-width="3"></rect>
-        <text x="693" y="402" font-family="'IBM Plex Mono',monospace" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle">⚠ SYSTEM OVERHEAT</text>
-        <text x="693" y="424" font-family="'IBM Plex Mono',monospace" font-size="11" letter-spacing="2" fill="#ffd9cf" text-anchor="middle">COOLING CAPACITY EXCEEDED</text>
+      <!-- CDU HX -->
+      <rect x="658" y="448" width="116" height="64" rx="3" fill="var(--metal)" stroke="var(--line-strong)" stroke-width="1.4"></rect>
+      <rect x="658" y="444" width="116" height="8" rx="3" fill="var(--metal-2)" stroke="var(--line-strong)" stroke-width="1"></rect>
+      <rect x="658" y="508" width="116" height="8" rx="3" fill="var(--metal-2)" stroke="var(--line-strong)" stroke-width="1"></rect>
+      <g stroke="var(--ink-faint)" stroke-width="1" opacity="0.5">
+        <line x1="668" y1="453" x2="668" y2="507"></line><line x1="680" y1="453" x2="680" y2="507"></line>
+        <line x1="692" y1="453" x2="692" y2="507"></line><line x1="704" y1="453" x2="704" y2="507"></line>
+        <line x1="728" y1="453" x2="728" y2="507"></line><line x1="740" y1="453" x2="740" y2="507"></line>
+        <line x1="752" y1="453" x2="752" y2="507"></line><line x1="766" y1="453" x2="766" y2="507"></line>
       </g>
+      <rect x="674" y="470" width="84" height="20" rx="4" fill="var(--bg-hi)" stroke="var(--line-strong)" stroke-width="1"></rect>
+      <text x="716" y="484" font-family="'IBM Plex Mono',monospace" font-size="11" letter-spacing="0.4" fill="var(--ink)" text-anchor="middle">CDU HX</text>
+      <!-- IceBrick HX -->
+      <g class="ice" style="opacity:0;">
+      <rect x="820" y="440" width="120" height="60" rx="3" fill="var(--metal)" stroke="var(--line-strong)" stroke-width="1.4"></rect>
+      <rect x="820" y="436" width="120" height="8" rx="3" fill="var(--metal-2)" stroke="var(--line-strong)" stroke-width="1"></rect>
+      <rect x="820" y="496" width="120" height="8" rx="3" fill="var(--metal-2)" stroke="var(--line-strong)" stroke-width="1"></rect>
+      <g stroke="var(--ink-faint)" stroke-width="1" opacity="0.5">
+        <line x1="830" y1="445" x2="830" y2="495"></line><line x1="842" y1="445" x2="842" y2="495"></line>
+        <line x1="854" y1="445" x2="854" y2="495"></line><line x1="906" y1="445" x2="906" y2="495"></line>
+        <line x1="918" y1="445" x2="918" y2="495"></line><line x1="930" y1="445" x2="930" y2="495"></line>
+      </g>
+      <rect x="838" y="460" width="84" height="20" rx="4" fill="var(--bg-hi)" stroke="var(--line-strong)" stroke-width="1"></rect>
+      <text x="880" y="474" font-family="'IBM Plex Mono',monospace" font-size="11" letter-spacing="0.4" fill="var(--store-ink)" text-anchor="middle">ICEBRICK HX</text>
+      </g>
+      <!-- IceBrick store -->
+      <g class="ice" style="opacity:0;">
+      <rect x="794" y="70" width="172" height="120" rx="12" fill="var(--store-tint)" stroke="var(--store)" stroke-width="2.5"></rect>
+      <rect x="794" y="70" width="172" height="26" rx="12" fill="var(--store)" opacity="0.22"></rect>
+      <text x="880" y="130" font-family="'Space Grotesk',sans-serif" font-size="24" font-weight="700" letter-spacing="1" fill="var(--store-ink)" text-anchor="middle">❄ ICEBRICK</text>
+      <text x="880" y="156" font-family="'IBM Plex Mono',monospace" font-size="10" letter-spacing="1.5" fill="var(--store-ink)" text-anchor="middle">COLD THERMAL ENERGY</text>
+      <text x="880" y="172" font-family="'IBM Plex Mono',monospace" font-size="10" letter-spacing="1.5" fill="var(--store-ink)" text-anchor="middle">STORAGE</text>
+      </g>
+      <!-- facility tie-in -->
+      <line x1="1206" y1="452" x2="1206" y2="568" stroke="var(--line-strong)" stroke-width="2" stroke-dasharray="4 5"></line>
+      <text x="1150" y="438" font-family="'IBM Plex Mono',monospace" font-size="12" letter-spacing="1.2" fill="var(--ink-soft)" text-anchor="middle">FACILITY WATER</text>
+      <text x="1110" y="460" font-family="'IBM Plex Mono',monospace" font-size="10" letter-spacing="0.6" fill="var(--cool-ink)" text-anchor="end">supply&nbsp;</text>
+      <text id="valFsup" x="1114" y="460" font-family="'IBM Plex Mono',monospace" font-size="10" font-weight="700" letter-spacing="0.4" fill="var(--cool-ink)" text-anchor="start"></text>
+      <text x="1110" y="542" font-family="'IBM Plex Mono',monospace" font-size="10" letter-spacing="0.6" fill="var(--warm-ink)" text-anchor="end">return&nbsp;</text>
+      <text id="valFret" x="1114" y="542" font-family="'IBM Plex Mono',monospace" font-size="10" font-weight="700" letter-spacing="0.4" fill="var(--warm-ink)" text-anchor="start"></text>
 
-      <!-- phase 3: IceBrick CTES injection -->
-      <!-- re-cooled (blue) supply revealed from the IceBrick HX leftward to the racks -->
-      <path id="revealSupplyBlue" d="M850,590 L850,700 L55,700 L55,194" fill="none" stroke="#2b8fd6" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0" style="pointer-events:none;"></path>
-      <path id="guideSupplyBlue" d="M850,590 L850,700 L55,700 L55,194" fill="none" stroke="none"></path>
-      <!-- cold charge descending the IceBrick supply riser -->
-      <path id="supplyRiserReveal" d="M1330,505 L905,505" fill="none" stroke="#1356b0" stroke-width="10" stroke-linecap="round" opacity="0" style="pointer-events:none;"></path>
-      <path id="returnRiserReveal" d="M905,545 L1330,545" fill="none" stroke="#f2b01e" stroke-width="10" stroke-linecap="round" opacity="0" style="pointer-events:none;"></path>
-      <path id="yellowStream" d="M850,288 L850,460" fill="none" stroke="#f2b01e" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0" style="pointer-events:none;"></path>
-      <path id="blueFromCDU" d="M850,288 L850,460" fill="none" stroke="#2f7fd6" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0" style="pointer-events:none;"></path>
-      <path id="guideRiser" d="M1330,505 L905,505" fill="none" stroke="none"></path>
-
-      <g id="iceBrickGroup" opacity="0" style="pointer-events:none; transition:opacity 0.6s ease;">
-        <!-- two parallel risers: reservoir (right end) <-> IceBrick HX (light blue at rest) -->
-        <path d="M905,505 L1330,505" fill="none" stroke="#d6ebf9" stroke-width="13" stroke-linecap="round"></path>
-        <path d="M905,545 L1330,545" fill="none" stroke="#d6ebf9" stroke-width="13" stroke-linecap="round"></path>
-        <path d="M905,505 L1330,505" fill="none" stroke="#9fcdee" stroke-width="9" stroke-linecap="round"></path>
-        <path d="M905,545 L1330,545" fill="none" stroke="#9fcdee" stroke-width="9" stroke-linecap="round"></path>
-        <path id="flowArrowRiserS" d="M1330,505 L905,505" fill="none" stroke="none" stroke-width="5" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-        <path id="flowArrowRiserR" d="M905,545 L1330,545" fill="none" stroke="none" stroke-width="5" stroke-linecap="round" class="flowline" style="opacity:0;"></path>
-
-        <!-- IceBrick HX on the vertical CDU->rack supply (plate-and-frame, vertical flow) -->
-        <line x1="820" y1="452" x2="820" y2="598" stroke="var(--line-strong)" stroke-width="2.5" stroke-linecap="round"></line>
-        <line x1="880" y1="452" x2="880" y2="598" stroke="var(--line-strong)" stroke-width="2.5" stroke-linecap="round"></line>
-        <rect x="795" y="464" width="110" height="122" rx="2" fill="#d9dee4" stroke="var(--line-strong)" stroke-width="1.5"></rect>
-        <g stroke="var(--ink-faint)" stroke-width="1" opacity="0.8">
-        <line x1="797" y1="466" x2="903" y2="466"></line>
-        <line x1="797" y1="469" x2="903" y2="469"></line>
-        <line x1="797" y1="472" x2="903" y2="472"></line>
-        <line x1="797" y1="475" x2="903" y2="475"></line>
-        <line x1="797" y1="478" x2="903" y2="478"></line>
-        <line x1="797" y1="481" x2="903" y2="481"></line>
-        <line x1="797" y1="484" x2="903" y2="484"></line>
-        <line x1="797" y1="487" x2="903" y2="487"></line>
-        <line x1="797" y1="490" x2="903" y2="490"></line>
-        <line x1="797" y1="493" x2="903" y2="493"></line>
-        <line x1="797" y1="496" x2="903" y2="496"></line>
-        <line x1="797" y1="499" x2="903" y2="499"></line>
-        <line x1="797" y1="502" x2="903" y2="502"></line>
-        <line x1="797" y1="505" x2="903" y2="505"></line>
-        <line x1="797" y1="508" x2="903" y2="508"></line>
-        <line x1="797" y1="511" x2="903" y2="511"></line>
-        <line x1="797" y1="514" x2="903" y2="514"></line>
-        <line x1="797" y1="517" x2="903" y2="517"></line>
-        <line x1="797" y1="520" x2="903" y2="520"></line>
-        <line x1="797" y1="523" x2="903" y2="523"></line>
-        <line x1="797" y1="526" x2="903" y2="526"></line>
-        <line x1="797" y1="529" x2="903" y2="529"></line>
-        <line x1="797" y1="532" x2="903" y2="532"></line>
-        <line x1="797" y1="535" x2="903" y2="535"></line>
-        <line x1="797" y1="538" x2="903" y2="538"></line>
-        <line x1="797" y1="541" x2="903" y2="541"></line>
-        <line x1="797" y1="544" x2="903" y2="544"></line>
-        <line x1="797" y1="547" x2="903" y2="547"></line>
-        <line x1="797" y1="550" x2="903" y2="550"></line>
-        <line x1="797" y1="553" x2="903" y2="553"></line>
-        <line x1="797" y1="556" x2="903" y2="556"></line>
-        <line x1="797" y1="559" x2="903" y2="559"></line>
-        <line x1="797" y1="562" x2="903" y2="562"></line>
-        <line x1="797" y1="565" x2="903" y2="565"></line>
-        <line x1="797" y1="568" x2="903" y2="568"></line>
-        <line x1="797" y1="571" x2="903" y2="571"></line>
-        <line x1="797" y1="574" x2="903" y2="574"></line>
-        <line x1="797" y1="577" x2="903" y2="577"></line>
-        <line x1="797" y1="580" x2="903" y2="580"></line>
-        <line x1="797" y1="583" x2="903" y2="583"></line>
-        </g>
-        <rect x="796" y="465" width="16" height="120" fill="var(--warm-tint)" opacity="0.45"></rect>
-        <rect x="888" y="465" width="16" height="120" fill="var(--cool-tint)" opacity="0.55"></rect>
-        <rect x="795" y="448" width="110" height="17" rx="3" fill="var(--metal-2)" stroke="var(--line-strong)" stroke-width="1.5"></rect>
-        <circle cx="812" cy="456" r="3" fill="var(--panel)" stroke="var(--line-strong)" stroke-width="1.2"></circle>
-        <circle cx="888" cy="456" r="3" fill="var(--panel)" stroke="var(--line-strong)" stroke-width="1.2"></circle>
-        <rect x="795" y="585" width="110" height="15" rx="3" fill="var(--metal-2)" stroke="var(--line-strong)" stroke-width="1.5"></rect>
-        <rect x="809" y="463" width="92" height="17" rx="3" fill="#eef1f4" opacity="0.95"></rect>
-        <text x="850" y="475" font-family="'IBM Plex Mono',monospace" font-size="10" letter-spacing="0.3" fill="var(--ink)" text-anchor="middle">ICEBRICK HX</text>
-
-        <!-- IceBrick reservoir on the right end -->
-        <rect x="1330" y="430" width="212" height="192" rx="12" fill="#eaf5fc" stroke="#1f7fc4" stroke-width="2.5"></rect>
-        <rect x="1330" y="430" width="212" height="26" rx="12" fill="#cfe8f8" stroke="none"></rect>
-        <text x="1436" y="500" font-family="'Space Grotesk','IBM Plex Mono',sans-serif" font-size="26" font-weight="700" letter-spacing="1" fill="#13608f" text-anchor="middle">❄ ICEBRICK</text>
-        <text x="1436" y="532" font-family="'Space Grotesk','IBM Plex Mono',sans-serif" font-size="26" font-weight="700" letter-spacing="2" fill="#13608f" text-anchor="middle">SYS</text>
-        <text x="1436" y="566" font-family="'IBM Plex Mono',monospace" font-size="10" letter-spacing="1.5" fill="#3d8bc0" text-anchor="middle">THERMAL RESERVOIR</text>
-        <text x="1436" y="584" font-family="'IBM Plex Mono',monospace" font-size="10" letter-spacing="1.5" fill="#3d8bc0" text-anchor="middle">COLD THERMAL ENERGY</text>
-        <text x="1436" y="602" font-family="'IBM Plex Mono',monospace" font-size="10" letter-spacing="1.5" fill="#3d8bc0" text-anchor="middle">STORAGE</text>
+      <!-- ===== READOUTS ===== -->
+      <g font-family="'IBM Plex Mono',monospace" text-anchor="middle">
+        <rect x="372" y="170" width="80" height="30" rx="5" fill="var(--warm-tint)" stroke="var(--warm)" stroke-width="1"></rect>
+        <text id="valTray1" x="412" y="190" font-size="14" font-weight="700" fill="var(--warm-ink)"></text>
+        <rect x="372" y="254" width="80" height="30" rx="5" fill="var(--warm-tint)" stroke="var(--warm)" stroke-width="1"></rect>
+        <text id="valTray2" x="412" y="274" font-size="14" font-weight="700" fill="var(--warm-ink)"></text>
+        <rect x="372" y="338" width="80" height="30" rx="5" fill="var(--warm-tint)" stroke="var(--warm)" stroke-width="1"></rect>
+        <text id="valTray3" x="412" y="358" font-size="14" font-weight="700" fill="var(--warm-ink)"></text>
+        <rect x="372" y="422" width="80" height="30" rx="5" fill="var(--warm-tint)" stroke="var(--warm)" stroke-width="1"></rect>
+        <text id="valTray4" x="412" y="442" font-size="14" font-weight="700" fill="var(--warm-ink)"></text>
+        <rect x="372" y="506" width="80" height="30" rx="5" fill="var(--warm-tint)" stroke="var(--warm)" stroke-width="1"></rect>
+        <text id="valTray5" x="412" y="526" font-size="14" font-weight="700" fill="var(--warm-ink)"></text>
+      </g>
+      <g font-family="'IBM Plex Mono',monospace">
+        <rect x="503" y="374" width="110" height="42" rx="6" fill="var(--warm-tint)" stroke="var(--warm)" stroke-width="1.5"></rect>
+        <text x="511" y="389" font-size="8.5" letter-spacing="1" fill="var(--ink-faint)">CLUSTER RETURN</text>
+        <text id="valRet" x="558" y="407" font-size="17" font-weight="700" fill="var(--warm-ink)" text-anchor="middle"></text>
+      </g>
+      <g id="supBadge" font-family="'IBM Plex Mono',monospace">
+        <rect id="supRect" x="496" y="561" width="124" height="42" rx="6" fill="var(--cool-tint)" stroke="var(--cool)" stroke-width="1.5"></rect>
+        <text id="supCap" x="504" y="576" font-size="8.5" letter-spacing="1" fill="var(--ink-faint)">SUPPLY TO CLUSTER</text>
+        <text id="valSup" x="558" y="594" font-size="17" font-weight="700" fill="var(--cool-ink)" text-anchor="middle"></text>
+      </g>
+      <text x="412" y="668" font-family="'IBM Plex Mono',monospace" font-size="15" letter-spacing="2" font-weight="600" fill="var(--cool-ink)">COOLED COOLANT TO RACK</text>
+      <g class="ice" style="opacity:0;" font-family="'IBM Plex Mono',monospace">
+        <rect x="820" y="515" width="108" height="34" rx="6" fill="var(--cool-tint)" stroke="var(--cool)" stroke-width="1.2"></rect>
+        <text x="828" y="528" font-size="8" letter-spacing="0.8" fill="var(--ink-faint)">ICEBRICK TRIM</text>
+        <text id="valTrim" x="874" y="543" font-size="14" font-weight="700" fill="var(--cool-ink)" text-anchor="middle"></text>
       </g>
 
-      <circle id="blueBall" cx="850" cy="590" r="18" fill="#2b8fd6" opacity="0" filter="url(#glow)" style="pointer-events:none;"></circle>
-      <circle id="blueSpark" cx="1330" cy="505" r="13" fill="#1f8fff" opacity="0" filter="url(#glow)" style="pointer-events:none;"></circle>
-      <circle id="returnDetect" cx="520" cy="194" r="22" fill="#ff2d1a" opacity="0" filter="url(#glow)" style="pointer-events:none;"></circle>
-
-      <!-- RETURN TEMP badge kept on top of the heat-wave front -->
-      <rect x="475" y="148" width="90" height="36" rx="6" fill="var(--warm-tint)" stroke="var(--warm)" stroke-width="2"></rect>
-      <text x="480" y="162" font-family="'IBM Plex Mono',monospace" font-size="9" fill="var(--ink-faint)">RETURN TEMP</text>
-      <text id="warmTempLabel" x="520" y="180" font-family="'IBM Plex Mono',monospace" font-size="18" font-weight="700" fill="var(--warm-hot)" text-anchor="middle">—°F</text>
-
-      <!-- per-tray temp badges kept on top of the heat-wave front -->
-      <circle class="trayDot" data-ty="194" cx="365" cy="194" r="4" fill="var(--warm)"></circle>
-      <line class="trayLeader" data-ty="194" x1="369" y1="194" x2="383" y2="194" stroke="var(--warm)" stroke-width="1.5" stroke-dasharray="3 3"></line>
-      <rect x="383" y="181" width="80" height="26" rx="5" fill="var(--warm-tint)" stroke="var(--warm)" stroke-width="1.5"></rect>
-      <text id="trayTemp1" x="423" y="198" font-family="'IBM Plex Mono',monospace" font-size="11" font-weight="700" fill="var(--warm-ink)" text-anchor="middle">—°F</text>
-
-      <circle class="trayDot" data-ty="294" cx="365" cy="294" r="4" fill="var(--warm)"></circle>
-      <line class="trayLeader" data-ty="294" x1="369" y1="294" x2="383" y2="294" stroke="var(--warm)" stroke-width="1.5" stroke-dasharray="3 3"></line>
-      <rect x="383" y="281" width="80" height="26" rx="5" fill="var(--warm-tint)" stroke="var(--warm)" stroke-width="1.5"></rect>
-      <text id="trayTemp2" x="423" y="298" font-family="'IBM Plex Mono',monospace" font-size="11" font-weight="700" fill="var(--warm-ink)" text-anchor="middle">—°F</text>
-
-      <circle class="trayDot" data-ty="394" cx="365" cy="394" r="4" fill="var(--warm)"></circle>
-      <line class="trayLeader" data-ty="394" x1="369" y1="394" x2="383" y2="394" stroke="var(--warm)" stroke-width="1.5" stroke-dasharray="3 3"></line>
-      <rect x="383" y="381" width="80" height="26" rx="5" fill="var(--warm-tint)" stroke="var(--warm)" stroke-width="1.5"></rect>
-      <text id="trayTemp3" x="423" y="398" font-family="'IBM Plex Mono',monospace" font-size="11" font-weight="700" fill="var(--warm-ink)" text-anchor="middle">—°F</text>
-
-      <circle class="trayDot" data-ty="494" cx="365" cy="494" r="4" fill="var(--warm)"></circle>
-      <line class="trayLeader" data-ty="494" x1="369" y1="494" x2="383" y2="494" stroke="var(--warm)" stroke-width="1.5" stroke-dasharray="3 3"></line>
-      <rect x="383" y="481" width="80" height="26" rx="5" fill="var(--warm-tint)" stroke="var(--warm)" stroke-width="1.5"></rect>
-      <text id="trayTemp4" x="423" y="498" font-family="'IBM Plex Mono',monospace" font-size="11" font-weight="700" fill="var(--warm-ink)" text-anchor="middle">—°F</text>
-
-      <circle class="trayDot" data-ty="594" cx="365" cy="594" r="4" fill="var(--warm)"></circle>
-      <line class="trayLeader" data-ty="594" x1="369" y1="594" x2="383" y2="594" stroke="var(--warm)" stroke-width="1.5" stroke-dasharray="3 3"></line>
-      <rect x="383" y="581" width="80" height="26" rx="5" fill="var(--warm-tint)" stroke="var(--warm)" stroke-width="1.5"></rect>
-      <text id="trayTemp5" x="423" y="598" font-family="'IBM Plex Mono',monospace" font-size="11" font-weight="700" fill="var(--warm-ink)" text-anchor="middle">—°F</text>
-
+      <rect id="rackPulse" x="74" y="134" width="290" height="448" rx="10" fill="#ff2a00" opacity="0" style="pointer-events:none; mix-blend-mode:screen;"></rect>
+      <rect id="rackAlarm" x="60" y="120" width="300" height="470" rx="10" fill="none" stroke="var(--warm-hot)" stroke-width="3.5" opacity="0" style="pointer-events:none;"></rect>
+      <!-- ===== STATUS BANNERS ===== -->
+      <g id="bannerOverheat">
+        <rect x="62" y="310" width="296" height="90" rx="14" fill="var(--warm-hot)" stroke="#fff" stroke-width="2.5"></rect>
+        <text x="210" y="350" font-family="'IBM Plex Mono',monospace" font-size="26" font-weight="700" letter-spacing="0.5" fill="#fff" text-anchor="middle">⚠ OVERHEAT</text>
+        <text x="210" y="381" font-family="'IBM Plex Mono',monospace" font-size="17" font-weight="700" letter-spacing="6" fill="#fff" text-anchor="middle">RISK</text>
+      </g>
+      <g id="bannerIntercept">
+        <!-- demand-spike alert, in the rack-to-CDU gap by the cluster -->
+        <rect x="375" y="276" width="260" height="54" rx="10" fill="var(--store)" stroke="#fff" stroke-width="2"></rect>
+        <text x="505" y="300" font-family="'IBM Plex Mono',monospace" font-size="10.5" font-weight="700" letter-spacing="0.5" fill="#fff" text-anchor="middle">⚡ SPIKE IN ELECTRICITY</text>
+        <text x="505" y="319" font-family="'IBM Plex Mono',monospace" font-size="10.5" font-weight="700" letter-spacing="0.5" fill="#fff" text-anchor="middle">DEMAND DETECTED AT DCIM</text>
+        <!-- dispatch badge at the top of the IceBrick frame -->
+        <rect x="788" y="40" width="188" height="26" rx="8" fill="var(--store)" stroke="#fff" stroke-width="1.5"></rect>
+        <text x="882" y="58" font-family="'IBM Plex Mono',monospace" font-size="11" font-weight="700" letter-spacing="1" fill="#fff" text-anchor="middle">❄ ICEBRICK DISPATCHED</text>
+      </g>
     </svg>
   </main>
 
-  <div id="telemetryStrip" style="display:none;"></div>
-
-  <footer style="padding:0 44px 14px; display:flex; flex-direction:column; gap:8px;">
-    <div style="display:flex; align-items:center; gap:22px; flex-wrap:wrap;">
-      <button id="pauseBtn" style="font-family:'IBM Plex Mono',monospace; cursor:pointer; background:var(--btn-bg); color:var(--ink); border:1px solid var(--line-strong); border-radius:8px; padding:10px 18px; font-size:12px; letter-spacing:0.5px;">⏮  Restart</button>
-      <button id="spikeBtn" style="font-family:'IBM Plex Mono',monospace; cursor:pointer; color:#ffffff; border:1px solid #1668a3; border-radius:9px; padding:14px 28px; font-size:15px; font-weight:700; letter-spacing:0.5px; background-color:#1f7fc4; box-shadow:0 2px 8px rgba(31,127,196,0.3);">▶  Play scenario</button>
-      <div style="display:flex; align-items:center; gap:14px; flex:1; max-width:640px;">
-        <span style="font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:1px; color:var(--ink-faint); white-space:nowrap;">TIMELINE</span>
-        <input type="range" id="flowSlider" min="0" max="1000" step="1" value="0" style="flex:1; accent-color:#1f7fc4; cursor:pointer;">
-        <span id="flowReadout" style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-soft); white-space:nowrap; width:188px;">0.0s · idle</span>
-      </div>
+  <footer>
+    <button class="scenBtn s1" id="scen1Btn">⚡&nbsp; Thermal Spike · no IceBrick</button>
+    <button class="scenBtn s2" id="scen2Btn">❄&nbsp; Thermal Spike · with IceBrick</button>
+    <button id="playBtn" disabled>❚❚&nbsp; Pause</button>
+    <div class="tl">
+      <span class="lbl">TIMELINE</span>
+      <input type="range" id="flowSlider" min="0" max="1000" step="1" value="0">
+      <span id="flowReadout">0.0s · steady state</span>
     </div>
   </footer>
 
-</div>
-
 <script>
-class DCLogic { constructor(props){ this.props = props || {}; } }
+(function(){
+  var T1 = 11000, T2 = 11500;
+  var scen = 1, ended = false, started = false;
+  var t = 0, playing = false, last = 0, raf = 0;
+  var unit = 'C', theme = 'light';
 
+  var HOT='#e8480f', YEL='#efb02a', COLD='#2f9bff';
+  var base = { ret:40, sup:35, trim:27.5, fsup:30, fret:35, tray:[38.5,39.3,40.0,40.8,41.6] };
+  var cur  = JSON.parse(JSON.stringify(base));
 
-class Component extends DCLogic {
-  constructor(props) {
-    super(props);
-    this.rootRef = (el) => { this._root = el; };
-    this.svgRef = (el) => { this._svg = el; };
+  function clamp01(x){ return x<0?0:(x>1?1:x); }
+  function lerp(a,b,p){ return a+(b-a)*clamp01(p); }
+  function seg(t,a,b){ return clamp01((t-a)/(b-a)); }
+  function ease(p){ return p<0.5 ? 2*p*p : 1-Math.pow(-2*p+2,2)/2; }
+  function fmt(c){ return (unit==='C') ? c.toFixed(1)+' °C' : (c*9/5+32).toFixed(1)+' °F'; }
+  var $=function(id){ return document.getElementById(id); };
+  function setT(id,c){ var e=$(id); if(e) e.textContent=fmt(c); }
+  function render(){
+    setT('valRet',cur.ret); setT('valSup',cur.sup); setT('valTrim',cur.trim);
+    setT('valFsup',cur.fsup); setT('valFret',cur.fret);
+    for(var i=0;i<5;i++) setT('valTray'+(i+1),cur.tray[i]);
   }
 
-  themes() {
-    return {
-      "Daylight": {
-        "--bg":"#eef2f6","--bg-hi":"#ffffff","--grid":"#dde4ea","--panel":"#f7f9fb","--panel-2":"#eef2f6",
-        "--line":"#c7d0d9","--line-strong":"#aab6c1","--ink":"#16202b","--ink-soft":"#5a6672","--ink-faint":"#8a96a1",
-        "--warm":"#e0921b","--warm-tint":"#fff5e2","--warm-ink":"#b8771c","--warm-hot":"#e8480f",
-        "--cool":"#2f7fd6","--cool-soft":"#9ccaf2","--cool-tint":"#e7f1fb","--cool-ink":"#3f6fa8",
-        "--metal":"#c2c9d1","--metal-2":"#d6dbe1","--metal-head":"#b8bfc8","--btn-bg":"#ffffff","--halo":"0.20"
-      },
-      "Mission Control": {
-        "--bg":"#0b1018","--bg-hi":"#121b27","--grid":"#19242f","--panel":"#101a26","--panel-2":"#0e1722",
-        "--line":"#27384a","--line-strong":"#3a5168","--ink":"#e8eef4","--ink-soft":"#90a4b6","--ink-faint":"#627488",
-        "--warm":"#ffb938","--warm-tint":"#2a2113","--warm-ink":"#ffcf6b","--warm-hot":"#ff6a2e",
-        "--cool":"#4aa3ff","--cool-soft":"#2c6da8","--cool-tint":"#11243a","--cool-ink":"#7cc0ff",
-        "--metal":"#1c2a38","--metal-2":"#233545","--metal-head":"#1a2734","--btn-bg":"#162231","--halo":"0.45"
-      },
-      "Carbon": {
-        "--bg":"#f4f1ea","--bg-hi":"#fcfaf5","--grid":"#e4ded2","--panel":"#fbf9f4","--panel-2":"#f1ece1",
-        "--line":"#d8d0c0","--line-strong":"#bcb2a0","--ink":"#2a2622","--ink-soft":"#6a6258","--ink-faint":"#9a9080",
-        "--warm":"#d4761e","--warm-tint":"#f8ede0","--warm-ink":"#b3641a","--warm-hot":"#cf5a18",
-        "--cool":"#2f6f9e","--cool-soft":"#9bbdd3","--cool-tint":"#eaf1f5","--cool-ink":"#356283",
-        "--metal":"#cfc8bb","--metal-2":"#e0dace","--metal-head":"#d2ccbf","--btn-bg":"#fbf9f4","--halo":"0.18"
-      }
-    };
+  var heatWave=$('heatWave'), heatHalo=$('heatHalo'), warmSupply=$('warmSupply'), facReturnRed=$('facReturnRed'), facFront=$('facFront'),
+      coldStore=$('coldStore'), coldFac=$('coldFac'), coldSupply=$('coldSupply'),
+      heatFront=$('heatFront'), coldFront=$('coldFront'),
+      bannerOverheat=$('bannerOverheat'), bannerIntercept=$('bannerIntercept'), rackAlarm=$('rackAlarm'),
+      supBadge=$('supBadge'), supRect=$('supRect'), supCap=$('supCap'), valSup=$('valSup');
+  var plates=[].slice.call(document.querySelectorAll('.plate'));
+  var warmBr=[].slice.call(document.querySelectorAll('.wbr'));
+  var coolBr=[].slice.call(document.querySelectorAll('.cbr'));
+  var iceEls=[].slice.call(document.querySelectorAll('.ice'));
+  var readout=$('flowReadout'), slider=$('flowSlider'), playBtn=$('playBtn'), scen1Btn=$('scen1Btn'), scen2Btn=$('scen2Btn');
+
+  function L(el){ if(el.__len==null) el.__len=el.getTotalLength?el.getTotalLength():600; return el.__len; }
+  var warmLen=L(heatWave), coolLen=L(warmSupply), storeLen=L(coldStore), facLen=L(coldFac), facLen2=L(facReturnRed);
+  var storeReturn=$('storeReturn'), storeRetLen=L(storeReturn);
+  var heatPulse=$('heatPulse'), pings=[$('ping1'),$('ping2'),$('ping3')], rackPulse=$('rackPulse');
+  var facColdFront=$('facColdFront'), coldStoreFront=$('coldStoreFront');
+
+  function reveal(el,len,p,op){
+    if(p<=0||op<=0){ el.style.opacity='0'; return; }
+    el.style.opacity=String(op);
+    el.style.strokeDasharray=len+' '+len;
+    el.style.strokeDashoffset=String(len*(1-clamp01(p)));
+  }
+  function front(circle,pathEl,len,p,r,show){
+    if(!show){ circle.setAttribute('r','0'); circle.style.opacity='0'; return; }
+    var pt=pathEl.getPointAtLength(clamp01(p)*len);
+    circle.setAttribute('cx',pt.x); circle.setAttribute('cy',pt.y);
+    circle.setAttribute('r',r); circle.style.opacity='0.9';
+  }
+  function colorWarm(hP){
+    for(var i=0;i<warmBr.length;i++){ var y=+warmBr[i].dataset.y; warmBr[i].style.stroke=(hP>(521-y)/warmLen)?HOT:''; }
+  }
+  function colorCool(wP,lbP){
+    for(var i=0;i<coolBr.length;i++){ var y=+coolBr[i].dataset.y, thr=(1408-y)/coolLen-0.015;
+      coolBr[i].style.stroke = (lbP>thr)?'' : (wP>thr)?YEL : ''; }
+  }
+  var plateMode='cool';
+  function setPlateMode(m){
+    if(m===plateMode) return; plateMode=m;
+    for(var i=0;i<plates.length;i++){ var pl=plates[i];
+      if(m==='breathe'){ pl.style.animation='hotflash '+(0.7+Math.random()*0.9).toFixed(2)+'s ease-in-out '+(-Math.random()*1.2).toFixed(2)+'s infinite'; pl.style.fill=''; }
+      else if(m==='solid'){ pl.style.animation=''; pl.style.fill='var(--warm-hot)'; }
+      else { pl.style.animation=''; pl.style.fill=''; } }
+  }
+  var ohOn=false, icOn=false, rackPulseOn=false;
+  function setRackPulse(on){ if(on===rackPulseOn)return; rackPulseOn=on;
+    if(on){ rackPulse.classList.add('rackpulse-on'); } else { rackPulse.classList.remove('rackpulse-on'); rackPulse.style.opacity='0'; } }
+  function setOverheat(on){ if(on===ohOn)return; ohOn=on;
+    bannerOverheat.style.opacity=on?'1':'0'; bannerOverheat.style.animation=on?'alarmBlink .7s ease-in-out infinite':'';
+    rackAlarm.style.opacity=on?'1':'0'; rackAlarm.style.animation=on?'alarmBlink .7s ease-in-out infinite':'';
+    supRect.style.fill=on?'#ff2a00':''; supRect.style.stroke=on?'#ff2a00':'';
+    supCap.style.fill=on?'#ffe3da':''; valSup.style.fill=on?'#fff':'';
+    supBadge.style.animation=on?'alarmBlink .7s ease-in-out infinite':''; }
+  function setIntercept(on){ if(on===icOn)return; icOn=on; bannerIntercept.style.opacity=on?'1':'0'; }
+
+  function setIce(on){ for(var i=0;i<iceEls.length;i++) iceEls[i].style.opacity=on?'1':'0'; }
+
+  function clearWaves(){
+    [heatHalo,heatWave,heatPulse,warmSupply,coldStore,storeReturn,coldFac,coldSupply,facReturnRed].forEach(function(el){ el.style.opacity='0'; });
+    pings.forEach(function(pg){ pg.style.opacity='0'; });
+    front(heatFront,heatWave,warmLen,0,0,false); front(coldFront,coldSupply,coolLen,0,0,false); front(facFront,facReturnRed,facLen2,0,0,false); front(facColdFront,coldFac,facLen,0,0,false); front(coldStoreFront,coldStore,storeLen,0,0,false);
+    colorWarm(0); colorCool(0,0); setPlateMode('cool'); setOverheat(false); setIntercept(false); setRackPulse(false);
+    cur=JSON.parse(JSON.stringify(base)); render();
   }
 
-  applyTheme() {
-    if (!this._root) return;
-    var name = this.props.theme || "Daylight";
-    var t = this.themes()[name] || this.themes()["Daylight"];
-    for (var k in t) { this._root.style.setProperty(k, t[k]); }
+  function applyFrame(t){
+    var redStart=(scen===1)?3000:2000;
+    var redReach=redStart+3000;        // red front arrives at the CDU HX
+    var yellowAt=redReach+1000;
+    var hP=ease(seg(t,redStart,redReach));                 // red: rack -> knee -> CDU HX
+    var ret=(t<300)?40:lerp(40,56,seg(t,300,redReach));
+    var sup,trim=27.5,wP=0,frP=0,csP=0,dbP=0,lbP=0,k=1,kf=1;
+
+    if(scen===1){
+      wP =ease(seg(t,yellowAt,yellowAt+3500));   // yellow warmed supply -> racks
+      frP=ease(seg(t,yellowAt,yellowAt+2300));   // red spike -> facility return
+      sup=lerp(35,52,wP);
+    } else {
+      // IceBrick (light-blue at rest) reacts as the red nears the knee:
+      csP=ease(seg(t,3900,5000));   // 1) DARK-BLUE descent: store -> IceBrick HX, parallel to the red
+      dbP=ease(seg(t,5000,5900));   // 2) blue ball runs LEFT along the connector, dyeing it dark blue -> CDU HX
+      lbP=ease(seg(t,5900,9200));   // 3) re-cooled LIGHT-BLUE supply: CDU HX -> racks
+      frP=ease(seg(t,5200,6200));   // brief heat rejection to facility before the intercept holds
+      var bump=lerp(35,40,seg(t,5000,5900));
+      sup=lerp(bump,32,lbP);
+      trim=(t<3900)?27.5:(t<5900?lerp(27.5,15,seg(t,3900,5900)):lerp(15,27.5,seg(t,5900,9500)));
+      if(t>8500) ret=lerp(56,47,seg(t,8500,T2));
+      k =1-seg(t,T2-1800,T2-300);
+      kf=1-seg(t,5800,7000);        // facility-return red eases once intercepted
+    }
+
+    var offs=[-1.5,-0.7,0,0.8,1.6];
+    cur.ret=ret; cur.sup=sup; cur.trim=trim; cur.fret=lerp(35,38,(ret-40)/16);
+    cur.tray=[ret+offs[0],ret+offs[1],ret+offs[2],ret+offs[3],ret+offs[4]]; render();
+
+    reveal(heatHalo,warmLen,hP,0.5*k); reveal(heatWave,warmLen,hP,k); reveal(heatPulse,warmLen,hP,0.85*k);
+    reveal(warmSupply,coolLen,wP,k);          // yellow rack supply (Run 1 only)
+    reveal(facReturnRed,facLen2,frP,kf);      // red facility return
+    storeReturn.style.opacity='0';
+    reveal(coldStore,storeLen,csP,k);         // dark-blue descent store -> HX
+    reveal(coldFac,facLen,dbP,k);             // dark-blue connector HX -> CDU HX
+    reveal(coldSupply,coolLen,lbP,k);         // light-blue rack supply CDU HX -> racks
+    var puls=11+4*Math.sin(t/120);
+    var ballR=22+7*Math.sin(t/120);
+    var hfActive = k>0.05 && hP>0.01 && hP<0.999;
+    front(heatFront,heatWave,warmLen,hP,ballR, hfActive);
+    if(hfActive){ var hpt=heatWave.getPointAtLength(hP*warmLen);
+      for(var pi=0;pi<pings.length;pi++){ var ph=((t/620)+pi/pings.length)%1;
+        pings[pi].setAttribute('cx',hpt.x); pings[pi].setAttribute('cy',hpt.y);
+        pings[pi].setAttribute('r',(9+ph*30).toFixed(1)); pings[pi].style.opacity=(0.55*(1-ph)).toFixed(3); }
+    } else { for(var pj=0;pj<pings.length;pj++) pings[pj].style.opacity='0'; }
+    front(facFront,facReturnRed,facLen2,frP,ballR, kf>0.05 && frP>0.01 && frP<0.999);
+    front(coldStoreFront,coldStore,storeLen,csP,ballR*0.85, k>0.05 && csP>0.01 && csP<0.999);   // descent ball
+    front(facColdFront,coldFac,facLen,dbP,ballR*0.9, k>0.05 && dbP>0.01 && dbP<0.999);           // ball goes left
+    front(coldFront,coldSupply,coolLen,lbP,ballR, k>0.05 && lbP>0.01 && lbP<0.999);
+    colorWarm(k<0.05?0:hP); colorCool(k<0.05?0:wP, k<0.05?0:lbP);
+
+    var status;
+    if(scen===1){
+      var emer=ended||(t>=T1);
+      setPlateMode(emer?'solid':(t>=200?'breathe':'cool'));
+      setOverheat(emer || wP>0.985); setIntercept(false);
+      status = (t<200)?'steady — no IceBrick'
+             : (t<redStart)?'heat spike — racks heating up'
+             : (t<redReach)?'red front travelling up the return to the CDU HX'
+             : (t<yellowAt)?'heat reached the CDU HX'
+             : (wP<0.985 && !emer)?'CDU returns warmer supply + rejects heat to facility'
+             : '⚠ OVERHEAT — supply too warm, racks at risk';
+    } else {
+      setPlateMode(lbP>0.8?'cool':(t>=200?'breathe':'cool'));
+      setOverheat(false); setIntercept(t>=3000 && t<T2-700);
+      status = (t<200)?'steady — IceBrick armed (light blue)'
+             : (t<3900)?'heat spike — red climbing toward the knee'
+             : (csP<0.95)?'IceBrick sends a dark-blue wave down to its HX'
+             : (dbP<0.95)?'blue ball runs left, dyeing the connector dark blue'
+             : (lbP<0.9)?'intercepted — re-cooled light-blue supply to the racks'
+             : 'saved — supply held, racks stable';
+    }
+    setRackPulse(plateMode!=='cool');
+    readout.textContent=(t/1000).toFixed(1)+'s · '+status;
   }
 
-  applyConfig() {
-    if (!this._root) return;
-    var strip = this._root.querySelector("#telemetryStrip");
-    if (strip) strip.style.display = (this.props.showTelemetry === false) ? "none" : "grid";
+  function curT(){ return scen===1?T1:T2; }
+  function setSlider(){ slider.value=String(Math.round(t/curT()*1000)); }
+  function setLabel(){
+    playBtn.disabled = !started;
+    if(playing){ playBtn.innerHTML='❚❚&nbsp; Pause'; }
+    else if(ended){ playBtn.innerHTML='↻&nbsp; Replay'; }
+    else if(started){ playBtn.innerHTML='▶&nbsp; Resume'; }
+    else { playBtn.innerHTML='❚❚&nbsp; Pause'; }
+  }
+  function highlight(){
+    scen1Btn.style.outline = (scen===1&&started)?'2px solid #fff':'none';
+    scen2Btn.style.outline = (scen===2&&started)?'2px solid #fff':'none';
+    scen1Btn.style.outlineOffset='2px'; scen2Btn.style.outlineOffset='2px';
   }
 
-  componentDidUpdate() {
-    this.applyTheme();
-    this.applyConfig();
+  function tlLoop(ts){ if(!playing) return; var dt=ts-last; last=ts; t+=dt; var T=curT();
+    if(t>=T){ t=T; playing=false; ended=true; setSlider(); applyFrame(t); setLabel(); return; }
+    setSlider(); applyFrame(t); raf=requestAnimationFrame(tlLoop); }
+  function play(){ playing=true; started=true; last=performance.now(); setLabel(); raf=requestAnimationFrame(tlLoop); }
+  function pause(){ playing=false; cancelAnimationFrame(raf); setLabel(); }
+
+  function runScen(n){
+    pause(); scen=n; ended=false; t=0; setIce(n===2); clearWaves(); setSlider(); highlight(); play();
   }
+  scen1Btn.addEventListener('click', function(){ runScen(1); });
+  scen2Btn.addEventListener('click', function(){ runScen(2); });
+  playBtn.addEventListener('click', function(){
+    if(!started) return;
+    if(playing){ pause(); }
+    else if(ended){ ended=false; t=0; clearWaves(); play(); }
+    else { play(); }
+  });
+  slider.addEventListener('input', function(){ if(!started) return; pause(); ended=false; t=(parseFloat(slider.value)/1000)*curT(); applyFrame(t); });
 
-  renderVals() {
-    return { rootRef: this.rootRef, svgRef: this.svgRef };
-  }
+  $('unitBtn').addEventListener('click', function(){ unit=(unit==='C')?'F':'C';
+    this.innerHTML=(unit==='C')?'°C &nbsp;·&nbsp; switch to °F':'°F &nbsp;·&nbsp; switch to °C'; render(); });
+  $('themeBtn').addEventListener('click', function(){ theme=(theme==='light')?'dark':'light';
+    document.documentElement.setAttribute('data-theme',theme);
+    this.innerHTML=(theme==='light')?'Light &nbsp;·&nbsp; switch to dark':'Dark &nbsp;·&nbsp; switch to light'; });
 
-  componentWillUnmount() {
-    if (this._cleanup) this._cleanup();
-  }
-
-  componentDidMount() {
-    this.applyTheme();
-    this.applyConfig();
-    var self = this;
-    var root = this._root;
-    var svg = this._svg;
-    if (!root || !svg) return;
-
-    var initFlow = (typeof this.props.initialFlow === "number") ? this.props.initialFlow : 110;
-    var state = { flow: initFlow, paused: false, supply: 31.8, ret: 47.6, spike: 0, phase: "idle", heating: false, retTarget: 47.6 };
-    var HOT_RED = "#d81e05";
-
-    function clampN(v, a, b) { return Math.max(a, Math.min(b, v)); }
-    var $ = function (id) { return root.querySelector("#" + id); };
-
-    var pauseBtn = $("pauseBtn"), spikeBtn = $("spikeBtn");
-    var flowSlider = $("flowSlider"), flowReadout = $("flowReadout");
-    var sensorPulseRing = $("sensorPulseRing");
-    flowSlider.value = initFlow;
-
-    var tripTimeout = null, travelRAF = null, rafId = null, waveRAF = null;
-    var heatWave = $("heatWave"), heatWaveHalo = $("heatWaveHalo"), coldWave = $("coldWave"), waveLen = 0;
-    var overBall = $("overBall"), rackAlarm = $("rackAlarm"), overheatSign = $("overheatSign");
-    var iceBrickGroup = $("iceBrickGroup"), blueBall = $("blueBall"), blueSpark = $("blueSpark");
-    var revealSupplyBlue = $("revealSupplyBlue"), guideSupplyBlue = $("guideSupplyBlue");
-    var supplyRiserReveal = $("supplyRiserReveal"), guideRiser = $("guideRiser"), returnRiserReveal = $("returnRiserReveal"), yellowStream = $("yellowStream"), blueFromCDU = $("blueFromCDU");
-    var coolSupplyV = $("coolSupplyV"), coolSupplyBottom = $("coolSupplyBottom");
-    var returnDetect = $("returnDetect");
-    var iceArmed = false, iceDischarged = false;
-    var SENSOR_X = 520;   // main return thermometer x-position on the warm pipe
-    var revealDryRed = $("revealDryRed"), revealSupplyYellow = $("revealSupplyYellow");
-    var guideUnderHX = $("guideUnderHX"), guideToDry = $("guideToDry"), guideSupply = $("guideSupply");
-    var overheatRAFs = [];
-    function clearOverheatRAFs() { overheatRAFs.forEach(cancelAnimationFrame); overheatRAFs = []; }
-    function plen(el) { if (el.__len == null) el.__len = (el.getTotalLength ? el.getTotalLength() : 600); return el.__len; }
-    var SVGNS = "http://www.w3.org/2000/svg";
-    var ARROW_SPACING = 62, ARROW_LEN = 11, ARROW_HALF_W = 6;
-    var arrowSystems = [];
-
-    var plateEls = [], isleEls = [], riserEls = [], mainEls = [], isleY = [], trayDots = [], trayLeaders = [], trayDotY = [], trayLeaderY = [], coolIsleEls = [], coolIsleY = [];
-    function collectHeatEls() {
-      plateEls = Array.prototype.slice.call(svg.querySelectorAll(".cplate"));
-      isleEls  = Array.prototype.slice.call(svg.querySelectorAll(".warmIsle"));
-      isleY = isleEls.map(function (el) { var m = /M\s*[\d.]+\s*,\s*([\d.]+)/.exec(el.getAttribute("d")); return m ? parseFloat(m[1]) : 194; });
-      trayDots = Array.prototype.slice.call(svg.querySelectorAll(".trayDot"));
-      trayDotY = trayDots.map(function (el) { return parseFloat(el.getAttribute("data-ty")) || 194; });
-      trayLeaders = Array.prototype.slice.call(svg.querySelectorAll(".trayLeader"));
-      trayLeaderY = trayLeaders.map(function (el) { return parseFloat(el.getAttribute("data-ty")) || 194; });
-      riserEls = Array.prototype.slice.call(svg.querySelectorAll(".warmRiser"));
-      mainEls  = Array.prototype.slice.call(svg.querySelectorAll(".warmMain, .warmCdu"));
-      coolIsleEls = Array.prototype.slice.call(svg.querySelectorAll(".coolIsle"));
-      coolIsleY = coolIsleEls.map(function (el) { return parseFloat(el.getAttribute("data-ty")) || 194; });
-    }
-    // left cool-supply stubs: turn yellow as the failed-supply front climbs the x55 riser, back to blue once re-cool arrives
-    function colorCoolStubs(yFrac, bFrac) {
-      var lenY = plen(revealSupplyYellow) || 1713, lenB = plen(revealSupplyBlue) || 1411;
-      for (var i = 0; i < coolIsleEls.length; i++) {
-        var y = coolIsleY[i];
-        var thrY = (1207 + (700 - y)) / lenY, thrB = (905 + (700 - y)) / lenB;
-        coolIsleEls[i].style.stroke = (bFrac > thrB) ? "" : (yFrac > 0 && yFrac + 0.0005 >= thrY) ? "#f2b01e" : "";
-      }
-    }
-    // color the tray->riser isle stubs + riser connector dots/leaders to follow the wave front
-    function colorIsles(heatFrac, coldFrac) {
-      var wl = plen(heatWave) || 1336;
-      function col(frH, frC, y) { var thr = (594 - y) / wl; return (frC > thr) ? "#f2b01e" : (frH > thr) ? "#d81e05" : ""; }
-      for (var i = 0; i < isleEls.length; i++) isleEls[i].style.stroke = col(heatFrac, coldFrac, isleY[i]);
-      for (var j = 0; j < trayDots.length; j++) trayDots[j].style.fill = col(heatFrac, coldFrac, trayDotY[j]);
-      for (var k = 0; k < trayLeaders.length; k++) trayLeaders[k].style.stroke = col(heatFrac, coldFrac, trayLeaderY[k]);
-    }
-    var heatTimers = [];
-    function clearHeatTimers() { heatTimers.forEach(clearTimeout); heatTimers = []; }
-    function resetHeat() {
-      clearHeatTimers();
-      cancelAnimationFrame(waveRAF);
-      plateEls.forEach(function (p) { p.style.animation = ""; p.style.fill = ""; });
-      isleEls.concat(riserEls, mainEls).forEach(function (p) { p.style.transition = ""; p.style.stroke = ""; });
-      [heatWave, heatWaveHalo].forEach(function (w) {
-        if (!waveLen) waveLen = w.getTotalLength ? w.getTotalLength() : 1200;
-        w.style.transition = "none";
-        w.style.strokeDasharray = waveLen + " " + waveLen;
-        w.style.strokeDashoffset = waveLen;     // fully hidden
-        w.style.opacity = "0";
-      });
-      sensorPulseRing.style.animation = "none";
-      sensorPulseRing.style.opacity = "0";
-      sensorPulseRing.setAttribute("fill", "#ff2d1a");
-      // phase-2 cleanup
-      clearOverheatRAFs();
-      overBall.style.opacity = "0";
-      [revealDryRed, revealSupplyYellow].forEach(function (r) { r.style.opacity = "0"; var L = plen(r); r.style.strokeDasharray = L + " " + L; r.style.strokeDashoffset = L; });
-      rackAlarm.style.animation = "none"; rackAlarm.style.opacity = "0";
-      overheatSign.style.animation = "none"; overheatSign.style.opacity = "0";
-      iceBrickGroup.style.opacity = "0";
-      blueBall.style.opacity = "0";
-      blueSpark.style.opacity = "0";
-      iceArmed = false; iceDischarged = false;
-      if (returnDetect) { returnDetect.style.animation = "none"; returnDetect.style.opacity = "0"; }
-      [revealSupplyBlue, supplyRiserReveal].forEach(function (r) { r.style.opacity = "0"; var L = plen(r); r.style.strokeDasharray = L + " " + L; r.style.strokeDashoffset = L; });
-    }
-
-    // ---- phase 2: overheat / heat-rejection failure ----
-    function travel(ball, guide, color, dur, reveal, onEnd) {
-      var len = plen(guide), start = null;
-      if (color) ball.setAttribute("fill", color);
-      ball.style.opacity = "0.9";
-      if (reveal) { var rl = plen(reveal); reveal.style.strokeDasharray = rl + " " + rl; reveal.style.strokeDashoffset = rl; reveal.style.opacity = "1"; }
-      function step(ts) {
-        if (start === null) start = ts;
-        var p = Math.min(1, (ts - start) / dur);
-        var pt = guide.getPointAtLength(p * len);
-        ball.setAttribute("cx", pt.x); ball.setAttribute("cy", pt.y);
-        ball.setAttribute("r", 19 + 4 * Math.sin(ts / 120));
-        if (reveal) reveal.style.strokeDashoffset = reveal.__len * (1 - p);
-        if (p < 1) { overheatRAFs.push(requestAnimationFrame(step)); }
-        else if (onEnd) onEnd();
-      }
-      overheatRAFs.push(requestAnimationFrame(step));
-    }
-    function paintRacksRed() {
-      plateEls.forEach(function (p) {
-        var dur = (0.7 + Math.random() * 0.8).toFixed(2), dly = (-Math.random() * 1.2).toFixed(2);
-        p.style.animation = "breatheRed " + dur + "s ease-in-out " + dly + "s infinite";
-      });
-    }
-    function runOverheat() {
-      clearOverheatRAFs();
-      state.phase = "overheat"; render();
-      // 1) the heat ball crosses below the heat exchanger
-      travel(sensorPulseRing, guideUnderHX, "#d81e05", 850, null, function () {
-        // 2a) a red ball is rejected toward the dry coolers / cooling plant
-        overBall.setAttribute("cx", 1235); overBall.setAttribute("cy", 420);
-        travel(overBall, guideToDry, "#d81e05", 1900, revealDryRed, function () { overBall.style.opacity = "0"; });
-        // 2b) coolant exits warm: yellow ball dyes the supply line and heads to the racks
-        travel(sensorPulseRing, guideSupply, "#f2b01e", 3900, revealSupplyYellow, function () {
-          // 3) emergency: racks paint red, frame blinks, overheat sign flashes
-          sensorPulseRing.style.opacity = "0";
-          paintRacksRed();
-          rackAlarm.style.animation = "alarmBlink 0.7s ease-in-out infinite";
-          overheatSign.style.opacity = "1";
-          overheatSign.style.animation = "signFlash 0.85s ease-in-out infinite";
-          state.phase = "emergency"; state.paused = true; render();
-        });
-      });
-    }
-
-    // ---- IceBrick scenario: reset to baseline, re-arm, then discharge on detection ----
-    function runIceBrick() {
-      clearTimeout(tripTimeout);
-      resetHeat();                       // back to step one (before the spike)
-      iceBrickGroup.style.opacity = "1"; // IceBrick reservoir + risers + HX armed on top
-      iceArmed = true; iceDischarged = false;
-      state.ret = 47.6; state.retTarget = 47.6; state.spike = 0;
-      state.paused = false;
-      state.phase = "ice_armed"; render();
-      // re-run the heat-spike scenario; this time the IceBrick is watching the return line
-      setTimeout(function () {
-        state.phase = "ice_heating"; state.heating = true; state.retTarget = 52; // spike rises, but capped
-        render();
-        ignitePlates();
-        flowRed();                        // wave travels toward the return thermometer
-      }, 900);
-    }
-    // fired by flowRed when the spike front reaches the main return thermometer
-    function onSensorHeat() {
-      // flash the return thermometer to mark detection
-      returnDetect.style.opacity = "0.85";
-      returnDetect.style.animation = "sensorPulse 0.5s ease-in-out 3";
-      setTimeout(function () { returnDetect.style.animation = "none"; returnDetect.style.opacity = "0"; }, 1600);
-      dischargeIceBrick();
-    }
-    function dischargeIceBrick() {
-      state.phase = "ice_discharge"; render();
-      blueSpark.setAttribute("cx", 965); blueSpark.setAttribute("cy", 104);
-      // 1) cold charge descends the IceBrick supply riser into the HX
-      travel(blueSpark, guideRiser, "#1f8fff", 1100, supplyRiserReveal, function () {
-        blueSpark.style.opacity = "0";
-        // 2) HX re-cools the supply: yellow -> blue back to the racks
-        blueBall.setAttribute("cx", 864); blueBall.setAttribute("cy", 700);
-        travel(blueBall, guideSupplyBlue, "#2b8fd6", 3000, revealSupplyBlue, function () {
-          // 3) spike buffered: racks cool, temps pulled back down — no overheat
-          blueBall.style.opacity = "0";
-          plateEls.forEach(function (p) { p.style.animation = ""; p.style.fill = ""; });
-          state.retTarget = 44;
-          state.phase = "ice_stable"; render();
-        });
-      });
-    }
-    // 1) sporadic cold plates start breathing red, staggered + out of phase
-    function ignitePlates() {
-      var shuffled = plateEls.slice().sort(function () { return Math.random() - 0.5; });
-      var n = Math.max(6, Math.round(plateEls.length * 0.72));
-      shuffled.slice(0, n).forEach(function (p, i) {
-        var t = setTimeout(function () {
-          var dur = (0.7 + Math.random() * 0.95).toFixed(2);
-          var delay = (-Math.random() * 1.3).toFixed(2);
-          p.style.animation = "breatheRed " + dur + "s ease-in-out " + delay + "s infinite";
-        }, 220 * i + Math.random() * 320);
-        heatTimers.push(t);
-      });
-    }
-    // 2) a slow heat wave: red is revealed along the warm path, glow rides the red/yellow boundary
-    var WAVE_MS = 7000;
-    function flowRed() {
-      // isle stubs are the source — turn them red right away
-      isleEls.forEach(function (p) { p.style.transition = "stroke 0.8s ease-in"; p.style.stroke = HOT_RED; });
-      if (!waveLen) waveLen = heatWave.getTotalLength ? heatWave.getTotalLength() : 1200;
-      heatWave.style.opacity = "1";
-      heatWaveHalo.style.opacity = "0.55";
-      sensorPulseRing.style.opacity = "0.85";
-      var start = null;
-      function step(ts) {
-        if (start === null) start = ts;
-        var p = Math.min(1, (ts - start) / WAVE_MS);
-        var eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; // gentle ease
-        var off = waveLen * (1 - eased);
-        heatWave.style.strokeDashoffset = off;
-        heatWaveHalo.style.strokeDashoffset = off;
-        var pt = heatWave.getPointAtLength(eased * waveLen);
-        var puls = 22 + 5 * Math.sin(ts / 130);   // soft throb at the front
-        sensorPulseRing.setAttribute("cx", pt.x);
-        sensorPulseRing.setAttribute("cy", pt.y);
-        sensorPulseRing.setAttribute("r", puls);
-        // armed IceBrick: discharge the moment the spike reaches the main return thermometer
-        if (iceArmed && !iceDischarged && pt.y > 186 && pt.y < 202 && pt.x >= SENSOR_X) {
-          iceDischarged = true;
-          onSensorHeat();
-        }
-        if (p < 1) { waveRAF = requestAnimationFrame(step); }
-        else {
-          // lock final state fully red
-          mainEls.concat(riserEls).forEach(function (e) { e.style.transition = "stroke 0.6s ease-in"; e.style.stroke = HOT_RED; });
-        }
-      }
-      cancelAnimationFrame(waveRAF);
-      waveRAF = requestAnimationFrame(step);
-    }
-
-    function buildArrowSystems() {
-      svg.querySelectorAll(".flowline").forEach(function (guide) {
-        var len = guide.getTotalLength ? guide.getTotalLength() : 0;
-        if (!len || len < 1) return;
-        var width = parseFloat(guide.getAttribute("stroke-width")) || 4;
-        var scale = Math.min(1.15, Math.max(0.55, width / 6));
-        var spacing = Math.min(ARROW_SPACING, len * 0.9);
-        var count = Math.max(1, Math.round(len / spacing));
-        var g = document.createElementNS(SVGNS, "g");
-        var arrows = [];
-        for (var i = 0; i < count; i++) {
-          var poly = document.createElementNS(SVGNS, "polygon");
-          poly.setAttribute("fill", "#ffffff");
-          poly.setAttribute("opacity", "0.88");
-          g.appendChild(poly);
-          arrows.push({ el: poly, offset: (len / count) * i });
-        }
-        guide.parentNode.insertBefore(g, guide.nextSibling);
-        g.setAttribute("data-flow-arrows", "1");
-        if (guide.id && guide.id.indexOf("flowArrowRiser") === 0) g.setAttribute("data-ice", "1");
-        arrowSystems.push({ guide: guide, len: len, arrows: arrows, scale: scale });
-      });
-      // lift every chevron group to the top of the z-order so the colored
-      // heat/cold reveal overlays don't paint over the flowing arrows
-      svg.querySelectorAll('g[data-flow-arrows="1"]').forEach(function (g) { svg.appendChild(g); });
-    }
-
-    function drawChevronAt(poly, pt, angleDeg, scale) {
-      var aLen = ARROW_LEN * scale, hw = ARROW_HALF_W * scale;
-      var rad = angleDeg * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
-      function rot(x, y) { return [pt.x + x*cos - y*sin, pt.y + x*sin + y*cos]; }
-      var tip = rot(aLen/2, 0), back1 = rot(-aLen/2, hw), back2 = rot(-aLen/2, -hw), mid = rot(-aLen/5, 0);
-      poly.setAttribute("points",
-        tip[0].toFixed(1)+","+tip[1].toFixed(1)+" "+
-        back1[0].toFixed(1)+","+back1[1].toFixed(1)+" "+
-        mid[0].toFixed(1)+","+mid[1].toFixed(1)+" "+
-        back2[0].toFixed(1)+","+back2[1].toFixed(1));
-    }
-
-    var arrowSpeed = 0, lastArrowTs = null;
-    function stepArrows(ts) {
-      if (lastArrowTs === null) lastArrowTs = ts;
-      var dt = ts - lastArrowTs; lastArrowTs = ts;
-      var advance = state.paused ? 0 : arrowSpeed * dt;
-      arrowSystems.forEach(function (sys) {
-        var len = sys.len;
-        sys.arrows.forEach(function (a) {
-          a.offset = (a.offset + advance) % len;
-          if (a.offset < 0) a.offset += len;
-          var p = sys.guide.getPointAtLength(a.offset);
-          var p2 = sys.guide.getPointAtLength(Math.min(len, a.offset + 1));
-          var angle = Math.atan2(p2.y - p.y, p2.x - p.x) * 180 / Math.PI;
-          drawChevronAt(a.el, p, angle, sys.scale);
-        });
-      });
-      rafId = requestAnimationFrame(stepArrows);
-    }
-
-    function applyDur() {
-      var effFlow = clampN(state.flow + state.spike * 3.2, 60, 240);
-      var dur = clampN(1.95 - (effFlow - 60) / 120 * 1.45, 0.32, 2.2);
-      arrowSpeed = 48 / (dur * 1000);
-    }
-
-    function render() {
-      var supply = state.supply, ret = state.ret, dt = ret - supply;
-      var kW = (state.flow / 60) * 4.18 * dt;
-      var rpm = Math.round(1500 + state.flow * 16 + state.spike * 40);
-      var supplyTxt = (supply * 9/5 + 32).toFixed(1);
-      var retTxt = (ret * 9/5 + 32).toFixed(1);
-      var dtTxt = (dt * 9/5).toFixed(1);
-
-      flowReadout.textContent = Math.round(state.flow) + " L/min";
-      flowSlider.value = state.flow;
-      pauseBtn.textContent = state.paused ? "▶  Resume flow" : "❙❙  Pause flow";
-      spikeBtn.textContent = state.phase === "tripped" ? "◈  Continue"
-        : (state.phase === "overheat") ? "◈  Escalating…"
-        : (state.phase === "emergency") ? "❄  Run IceBrick Scenario"
-        : (state.phase === "ice_armed") ? "❄  IceBrick armed — running spike…"
-        : (state.phase === "ice_heating") ? "❄  Watching return line…"
-        : (state.phase === "ice_discharge") ? "❄  IceBrick discharging…"
-        : (state.phase === "ice_stable") ? "↻  Reset"
-        : (state.phase === "icebrick") ? "↻  Reset"
-        : "▲  Run heat spike simulation";
-      var icePhase = (state.phase === "emergency" || state.phase === "icebrick" || state.phase === "ice_armed"
-        || state.phase === "ice_heating" || state.phase === "ice_discharge" || state.phase === "ice_stable");
-      if (icePhase) {
-        spikeBtn.style.backgroundColor = "#1f7fc4";
-        spikeBtn.style.borderColor = "#1668a3";
-        spikeBtn.style.boxShadow = "0 2px 8px rgba(31,127,196,0.34)";
-      } else {
-        spikeBtn.style.backgroundColor = "var(--warm-hot)";
-        spikeBtn.style.borderColor = "#c23a10";
-        spikeBtn.style.boxShadow = "0 2px 8px rgba(232,72,15,0.32)";
-      }
-
-      var warmLabel = $("warmTempLabel"); if (warmLabel) warmLabel.textContent = retTxt + "°F";
-      var coolLabel = $("coolTempLabel"); if (coolLabel) coolLabel.textContent = supplyTxt + "°F";
-
-      var set = function (id, v) { var e = $(id); if (e) e.textContent = v; };
-      set("tileHeat", Math.round(kW));
-      set("tileDT", dtTxt);
-      set("tileSupply", supplyTxt);
-      set("tileReturn", retTxt);
-      set("tileRPM", rpm.toLocaleString());
-      set("tileFlow", Math.round(state.flow));
-
-      applyDur();
-    }
-
-    var ticker = setInterval(function () {
-      if (state.heating) {
-        state.ret += (state.retTarget - state.ret) * 0.11 + (Math.random() - 0.5) * 0.3;
-        if (state.ret > state.retTarget) state.ret = state.retTarget - Math.random() * 0.5;
-        state.supply = clampN(31.8 + (state.ret - 47.6) * 0.20 + (Math.random() - 0.5) * 0.4, 30.4, 70);
-        state.spike = (state.ret - 47.6);
-        var heatOffsets = [-3.4, -1.5, 0.2, 1.7, 3.5];
-        heatOffsets.forEach(function (off, i) {
-          var tf = state.ret * 9 / 5 + 32 + off + (Math.random() - 0.5) * 1.4;
-          var el = $("trayTemp" + (i + 1));
-          if (el) el.textContent = tf.toFixed(1) + "\u00B0F";
-        });
-        render();
-        return;
-      }
-      var spike = state.spike * 0.78;
-      state.supply = clampN(31.8 + spike * 0.14 + (Math.random() - 0.5) * 0.4, 30.4, 42);
-      state.ret = clampN(47.6 + spike + (Math.random() - 0.5) * 0.7, 44.5, 80);
-      state.spike = spike;
-      var trayOffsets = [-1.4, -0.6, 0.1, 0.8, 1.5];
-      var trayTemps = trayOffsets.map(function (off) { return state.ret + off + (Math.random() - 0.5) * 0.5; });
-      var avg = trayTemps.reduce(function (a, b) { return a + b; }, 0) / trayTemps.length;
-      state.ret = avg;
-      trayTemps.forEach(function (tc, i) {
-        var el = $("trayTemp" + (i + 1));
-        if (el) el.textContent = (tc * 9/5 + 32).toFixed(1) + "°F";
-      });
-      render();
-    }, 650);
-
-    function onPause() {
-      state.paused = !state.paused;
-      render();
-    }
-    function onFlow(e) { state.flow = Number(e.target.value); render(); }
-    function onSpike() {
-      if (state.phase === "tripped") { runOverheat(); return; }
-      if (state.phase === "overheat") { return; }            // ignore clicks mid-sequence
-      if (state.phase === "emergency") { runIceBrick(); return; }
-      if (state.phase === "ice_armed" || state.phase === "ice_heating" || state.phase === "ice_discharge") { return; }
-      if (state.phase === "icebrick" || state.phase === "ice_stable") {   // reset back to idle
-        clearTimeout(tripTimeout);
-        resetHeat();
-        state.phase = "idle"; state.paused = false; state.spike = 0; state.heating = false;
-        state.ret = 47.6; state.retTarget = 47.6;
-        render();
-        return;
-      }
-      clearTimeout(tripTimeout);
-      resetHeat();
-      state.phase = "heating"; state.paused = false; state.spike = 26;
-      state.heating = true; state.retTarget = 54.4; // ~130 deg F
-      render();
-      ignitePlates();                                              // sporadic racks breathe red
-      heatTimers.push(setTimeout(flowRed, 1400));                  // slow heat wave: red front travels rack -> CDU
-      tripTimeout = setTimeout(function () {                       // wave done, hold near 130
-        state.phase = "tripped"; state.paused = true; render();
-      }, 9000);
-    }
-
-    // (timeline controls are wired in the timeline engine below)
-
-    render();
-    applyDur();
-    buildArrowSystems();
-    collectHeatEls();
-    // the dark-blue trail and yellow return overlays are authored before the IceBrick group,
-    // so its light-blue riser paths cover them — lift them to just above the group (below the balls)
-    if (blueBall && blueBall.parentNode) {
-      blueBall.parentNode.insertBefore(supplyRiserReveal, blueBall);
-      blueBall.parentNode.insertBefore(returnRiserReveal, blueBall);
-    }
-    // draw the CDU plate-HX and pump on top of the supply pipe/reveals/arrows so the pipe runs behind them
-    var cduHXGroup = $("cduHXGroup"), pumpGroup = $("pumpGroup");
-    if (cduHXGroup) svg.appendChild(cduHXGroup);
-    if (pumpGroup) svg.appendChild(pumpGroup);
-
-    // ================= SCRUBBABLE TIMELINE ENGINE =================
-    clearInterval(ticker);            // stop the old event-driven temp loop
-    state.paused = false;             // keep flow arrows moving
-    state.flow = initFlow;
-
-    var tlNow = 0, tlPlaying = false, tlRAF = null, tlLast = 0;
-    var nP = plateEls.length || 15, ignite = [];
-    for (var ii = 0; ii < nP; ii++) ignite[ii] = 350 + ((ii * 37) % nP) / nP * 4600;
-    var T_WAVE1 = 7000, T_DRY = 2200, T_SUP = 4200, T_RACKSRED = 9500, T_EMER = 11200, T_ICE = 15000;
-    var T_ARMW0 = 16000, T_REDCLIMB = 4200, T_YDESC = 2000, T_DISCHARGE = 750, T_REBLUE = 3000, T_RETRISE = 1200;
-    var T_CDU = T_ARMW0 + T_REDCLIMB;
-    var detectFrac = 555 / (plen(heatWave) || 1336);
-    var detectAbs = T_ARMW0 + detectFrac * T_REDCLIMB;
-    var yellowArrive = T_CDU + T_YDESC;
-    var coldStart = yellowArrive;
-    var blueArrive = yellowArrive + T_DISCHARGE;
-    var reblueEnd = blueArrive + T_REBLUE;
-    var T_COLDWAVE = 3200;
-    var recoverEnd = reblueEnd + T_COLDWAVE;
-    var TOTAL = Math.max(recoverEnd + 1500, 24000);
-    var plateHot = new Array(nP).fill(false), alarmOn = false, signOn = false, detectOn = false;
-    function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
-    function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
-    function lerp(a, b, p) { return a + (b - a) * clamp01(p); }
-    function setRev(el, p) { var L = plen(el); el.style.strokeDasharray = L + " " + L; el.style.strokeDashoffset = L * (1 - clamp01(p)); el.style.opacity = p > 0.001 ? "1" : "0"; }
-    function setBall(ball, guide, p, color, op, r) {
-      if (op <= 0) { ball.style.opacity = "0"; return; }
-      var L = plen(guide), pt = guide.getPointAtLength(clamp01(p) * L);
-      ball.setAttribute("cx", pt.x); ball.setAttribute("cy", pt.y);
-      if (color) ball.setAttribute("fill", color);
-      ball.setAttribute("r", r || 20); ball.style.opacity = String(op);
-    }
-    function setAlarm(on) { if (on === alarmOn) return; alarmOn = on; rackAlarm.style.animation = on ? "alarmBlink 0.7s ease-in-out infinite" : "none"; rackAlarm.style.opacity = on ? "" : "0"; }
-    function setSign(on) { if (on === signOn) return; signOn = on; overheatSign.style.animation = on ? "signFlash 0.85s ease-in-out infinite" : "none"; overheatSign.style.opacity = on ? "1" : "0"; }
-    function setDetect(on) { if (on === detectOn) return; detectOn = on; returnDetect.style.animation = on ? "sensorPulse 0.5s ease-in-out infinite" : "none"; returnDetect.style.opacity = on ? "0.85" : "0"; }
-    function setPlate(i, hot) { if (plateHot[i] === hot) return; plateHot[i] = hot; var p = plateEls[i]; if (hot) { p.style.animation = "breatheRed " + (0.8 + (i % 5) * 0.12).toFixed(2) + "s ease-in-out " + (-(i * 0.13)).toFixed(2) + "s infinite"; } else { p.style.animation = ""; p.style.fill = ""; } }
-    function setTemps(retC) {
-      var retF = retC * 9 / 5 + 32, supF = retF - 28.4, offs = [-3.4, -1.5, 0.2, 1.7, 3.5];
-      if (warmTempLabel) warmTempLabel.textContent = retF.toFixed(1) + "\u00B0F";
-      if (coolTempLabel) coolTempLabel.textContent = supF.toFixed(1) + "\u00B0F";
-      for (var i = 0; i < 5; i++) { var e = $("trayTemp" + (i + 1)); if (e) e.textContent = (retF + offs[i]).toFixed(1) + "\u00B0F"; }
-    }
-    function clearTL() {
-      heatWave.style.opacity = "0"; heatWaveHalo.style.opacity = "0";
-      setRev(heatWave, 0); setRev(heatWaveHalo, 0); setRev(coldWave, 0); coldWave.style.opacity = "0";
-      sensorPulseRing.style.opacity = "0";
-      overBall.style.opacity = "0"; blueBall.style.opacity = "0"; blueSpark.style.opacity = "0";
-      [revealDryRed, revealSupplyYellow, revealSupplyBlue, supplyRiserReveal, returnRiserReveal, yellowStream, blueFromCDU].forEach(function (r) { setRev(r, 0); });
-      iceBrickGroup.style.opacity = "0";
-      svg.querySelectorAll('g[data-ice="1"]').forEach(function (g) { g.style.opacity = "0"; });
-      coolSupplyV.style.stroke = ""; coolSupplyBottom.style.stroke = "";
-    }
-    var warmTempLabel = $("warmTempLabel"), coolTempLabel = $("coolTempLabel");
-    function applyTimeline(t) {
-      clearTL();
-      var retC = 47.6, dAlarm = false, dSign = false, dDetect = false, heatFrac = 0, coldFrac = 0, yelSupFrac = 0, blueSupFrac = 0;
-      var desired = new Array(nP).fill(false);
-      if (t < T_ICE) {
-        // ----- failure path -----
-        if (t < T_WAVE1) {
-          var wp = clamp01(t / T_WAVE1), e1 = wp < 0.5 ? 2 * wp * wp : 1 - Math.pow(-2 * wp + 2, 2) / 2;
-          setRev(heatWave, e1); setRev(heatWaveHalo, e1); heatWaveHalo.style.opacity = e1 > 0 ? "0.55" : "0";
-          setBall(sensorPulseRing, heatWave, e1, "#d81e05", 0.85, 22 + 5 * Math.sin(t / 130));
-          retC = lerp(47.6, 54.4, wp); heatFrac = e1;
-        } else {
-          setRev(heatWave, 1); setRev(heatWaveHalo, 1); heatWaveHalo.style.opacity = "0.55"; retC = 54.4; heatFrac = 1;
-          var dp = clamp01((t - T_WAVE1) / T_DRY);
-          setRev(revealDryRed, dp); setBall(overBall, guideToDry, dp, "#d81e05", dp < 1 ? 0.9 : 0, 20);
-          var sp = clamp01((t - T_WAVE1) / T_SUP);
-          setRev(revealSupplyYellow, sp); setBall(sensorPulseRing, guideSupply, sp, "#f2b01e", sp < 1 ? 0.9 : 0, 20);
-          yelSupFrac = sp;
-        }
-        for (var a = 0; a < nP; a++) desired[a] = (t >= ignite[a]);
-        if (t >= T_RACKSRED) for (var b = 0; b < nP; b++) desired[b] = true;
-        if (t >= T_EMER) { dAlarm = true; dSign = true; }
-      } else {
-        // ----- IceBrick path -----
-        iceBrickGroup.style.opacity = "1";
-        svg.querySelectorAll('g[data-ice="1"]').forEach(function (g) { g.style.opacity = "1"; });
-        // until the yellow reaches the IceBrick HX, the supply downstream is "pending" (neutral, not yet re-cooled)
-        if (t >= T_ARMW0 && t < blueArrive) { coolSupplyV.style.stroke = "#c4ccd4"; coolSupplyBottom.style.stroke = "#c4ccd4"; }
-        if (t >= T_ARMW0) {
-          // red climbs the return to the CDU HX
-          var redP = clamp01((t - T_ARMW0) / T_REDCLIMB);
-          setRev(heatWave, redP); setRev(heatWaveHalo, redP); heatWaveHalo.style.opacity = redP > 0 ? "0.55" : "0";
-          heatFrac = redP;
-          // after the CDU HX, the yellow stream descends to the IceBrick HX
-          var yelP = clamp01((t - T_CDU) / T_YDESC);
-          setRev(yellowStream, yelP);
-          if (redP < 1) setBall(sensorPulseRing, heatWave, redP, "#d81e05", 0.85, 22);
-          else setBall(sensorPulseRing, yellowStream, yelP, "#f2b01e", (yelP > 0 && yelP < 1) ? 0.9 : 0, 20);
-          // plates heat during the armed spike
-          for (var c = 0; c < nP; c++) desired[c] = (t >= (T_ARMW0 + ignite[c]));
-          // detection flash at the return thermometer
-          if (t >= detectAbs && t < detectAbs + 1600) dDetect = true;
-          // the yellow reaches the IceBrick HX FIRST; only then does the IceBrick discharge cold along the riser
-          if (t >= coldStart) {
-            var bp = clamp01((t - coldStart) / T_DISCHARGE);
-            setRev(supplyRiserReveal, bp);
-            setBall(blueSpark, guideRiser, bp, "#1356b0", 0.95, 14);
-          }
-          // cold reaches the IceBrick HX -> re-cool supply, return riser warms to yellow, racks cool
-          if (t >= blueArrive) {
-            blueSpark.style.opacity = "0";
-            var rb = clamp01((t - blueArrive) / T_REBLUE);
-            setRev(revealSupplyBlue, rb); setBall(blueBall, guideSupplyBlue, rb, "#2b8fd6", rb < 1 ? 0.9 : 0, 18);
-            blueSupFrac = rb;
-            setRev(returnRiserReveal, clamp01((t - blueArrive) / T_RETRISE));
-            if (rb > 0.6) for (var k = 0; k < nP; k++) desired[k] = false;
-          }
-          // blue has reached the racks -> a cold recovery wave sweeps the red return, turning it yellow
-          if (t >= reblueEnd) {
-            var cw = clamp01((t - reblueEnd) / T_COLDWAVE);
-            coldWave.style.opacity = "1"; setRev(coldWave, cw); coldFrac = cw;
-            for (var q = 0; q < nP; q++) desired[q] = false;
-            // recovery reaches the CDU HX -> a blue stream exits it, clearing the yellow down to the IceBrick HX
-            var bf = clamp01((cw - 0.5) / 0.45);
-            setRev(blueFromCDU, bf); setBall(overBall, blueFromCDU, bf, "#2f7fd6", (bf > 0 && bf < 1) ? 0.95 : 0, 15);
-          }
-          // temps: rise to detection, hold through the convergence, fall after the meeting, recover after
-          if (t < detectAbs) retC = lerp(47.6, 52, (t - T_ARMW0) / (detectAbs - T_ARMW0));
-          else if (t < blueArrive) retC = 52;
-          else if (t < reblueEnd) retC = lerp(52, 47, (t - blueArrive) / T_REBLUE);
-          else retC = lerp(47, 44, clamp01((t - reblueEnd) / T_COLDWAVE));
-        }
-      }
-      for (var z = 0; z < nP; z++) setPlate(z, desired[z]);
-      colorIsles(heatFrac, coldFrac);
-      colorCoolStubs(yelSupFrac, blueSupFrac);
-      setAlarm(dAlarm); setSign(dSign); setDetect(dDetect);
-      setTemps(retC);
-      flowReadout.textContent = (t / 1000).toFixed(1) + "s \u00B7 " + phaseName(t);
-    }
-    function phaseName(t) {
-      if (t < T_WAVE1) return "heat spike";
-      if (t < T_EMER) return "overheat escalation";
-      if (t < T_ICE) return "emergency";
-      if (t < T_ARMW0) return "IceBrick armed";
-      if (t < detectAbs) return "armed \u00B7 watching return line";
-      if (t < yellowArrive) return "cold wave \u2192 IceBrick HX (intercept)";
-      if (t < reblueEnd) return "IceBrick buffering";
-      if (t < recoverEnd) return "cold recovery \u00B7 return cooling";
-      return "stable";
-    }
-    function tlSetUI() { flowSlider.value = String(Math.round(tlNow / TOTAL * 1000)); }
-    function tlScrub() { tlPause(); tlNow = (parseFloat(flowSlider.value) / 1000) * TOTAL; applyTimeline(tlNow); }
-    function tlLoop(ts) {
-      if (!tlPlaying) return;
-      var dt = ts - tlLast; tlLast = ts; tlNow += dt;
-      if (tlNow >= TOTAL) { tlNow = TOTAL; tlPlaying = false; spikeBtn.textContent = "\u25B6  Play scenario"; }
-      tlSetUI(); applyTimeline(tlNow);
-      if (tlPlaying) tlRAF = requestAnimationFrame(tlLoop);
-    }
-    function tlPlay() { if (tlNow >= TOTAL) tlNow = 0; tlPlaying = true; spikeBtn.textContent = "\u275A\u275A  Pause"; tlLast = nowMs(); tlRAF = requestAnimationFrame(tlLoop); }
-    function tlPause() { tlPlaying = false; spikeBtn.textContent = "\u25B6  Play scenario"; cancelAnimationFrame(tlRAF); }
-    function tlPlayToggle() { if (tlPlaying) tlPause(); else tlPlay(); }
-    function tlRestart() { tlPause(); tlNow = 0; tlSetUI(); applyTimeline(0); }
-
-    spikeBtn.style.backgroundColor = "#1f7fc4"; spikeBtn.style.borderColor = "#1668a3"; spikeBtn.style.boxShadow = "0 2px 8px rgba(31,127,196,0.3)";
-    spikeBtn.textContent = "\u25B6  Play scenario"; pauseBtn.textContent = "\u23EE  Restart";
-    spikeBtn.addEventListener("click", tlPlayToggle);
-    pauseBtn.addEventListener("click", tlRestart);
-    flowSlider.addEventListener("input", tlScrub);
-    tlSetUI(); applyTimeline(0);
-    // ================= END TIMELINE ENGINE =================
-
-    rafId = requestAnimationFrame(stepArrows);
-
-    this._cleanup = function () {
-      clearInterval(ticker);
-      cancelAnimationFrame(rafId);
-      cancelAnimationFrame(travelRAF);
-      clearTimeout(tripTimeout);
-      clearHeatTimers();
-      clearOverheatRAFs();
-      cancelAnimationFrame(tlRAF);
-    };
-  }
-}
-
-
-document.addEventListener('DOMContentLoaded', function () {
-  try {
-    var inst = new Component({ theme: "Daylight", showTelemetry: true, initialFlow: 110 });
-    inst.rootRef(document.querySelector('.wrap'));
-    inst.svgRef(document.getElementById('svgRoot'));
-    inst.componentDidMount();
-  } catch (e) {
-    console.error(e);
-    var d = document.createElement('div');
-    d.style.cssText = 'position:fixed;bottom:12px;left:12px;right:12px;font:12px/1.4 ui-monospace,monospace;background:#2a1215;color:#ff8a80;padding:10px 14px;border-radius:8px;z-index:99999;white-space:pre-wrap';
-    d.textContent = 'Init error: ' + (e && e.message ? e.message : e);
-    document.body.appendChild(d);
-  }
-});
+  setIce(false); applyFrame(0); setLabel(); highlight();
+})();
 </script>
 </body>
 </html>
