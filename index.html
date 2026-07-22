@@ -62,6 +62,14 @@
   .flowS{ stroke-dasharray:5 13; animation:flowShort 0.829s linear infinite; }
   rect.plate.hot{ animation:hotflash .8s ease-in-out infinite; }
   #bannerOverheat,#bannerIntercept{ opacity:0; transition:opacity .3s ease; }
+  @keyframes bannerPop{ 0%{transform:scale(0.35);} 65%{transform:scale(1.09);} 100%{transform:scale(1);} }
+  #bannerIntercept .pop{ transform-box:fill-box; transform-origin:center; }
+  #bannerIntercept.show .pop{ animation:bannerPop .55s cubic-bezier(.22,1.3,.36,1) both; }
+  @media (prefers-reduced-motion: reduce){ #bannerIntercept.show .pop{ animation:none; } }
+  .beamDash{ stroke-dasharray:10 24; animation:flow 0.55s linear infinite; }
+  @keyframes beamGlow{ 0%,100%{opacity:0.10;} 50%{opacity:0.30;} }
+  .beamWedge{ animation:beamGlow 1.1s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce){ .beamDash,.beamWedge{ animation:none; } }
   .ice{ transition:opacity 1.1s ease; }
   @keyframes alarmBlink{ 0%,100%{opacity:1;} 50%{opacity:0.32;} }
   @keyframes rackThrob{ 0%,100%{opacity:0.05;} 50%{opacity:0.34;} }
@@ -225,6 +233,9 @@
       <circle id="coldFront" cx="716" cy="512" r="0" fill="url(#coldGlow)" filter="url(#fluffy)" opacity="0" style="pointer-events:none;"></circle>
       <circle id="facColdFront" cx="860" cy="470" r="0" fill="url(#coldGlow)" filter="url(#fluffy)" opacity="0" style="pointer-events:none;"></circle>
       <circle id="coldStoreFront" cx="890" cy="190" r="0" fill="url(#coldGlow)" filter="url(#fluffy)" opacity="0" style="pointer-events:none;"></circle>
+      <circle id="bping1" cx="890" cy="190" r="0" fill="none" stroke="#2f9bff" stroke-width="3" opacity="0" style="pointer-events:none;"></circle>
+      <circle id="bping2" cx="890" cy="190" r="0" fill="none" stroke="#2f9bff" stroke-width="3" opacity="0" style="pointer-events:none;"></circle>
+      <circle id="bping3" cx="890" cy="190" r="0" fill="none" stroke="#2f9bff" stroke-width="3" opacity="0" style="pointer-events:none;"></circle>
 
       <!-- ===== COMPONENTS (on top of piping) ===== -->
       <!-- pump -->
@@ -314,12 +325,24 @@
       </g>
       <g id="bannerIntercept">
         <!-- demand-spike alert, centred on the cluster where the spike originates -->
-        <rect x="66" y="312" width="288" height="86" rx="14" fill="var(--store)" stroke="#fff" stroke-width="2.5"></rect>
-        <text x="210" y="350" font-family="'IBM Plex Mono',monospace" font-size="14" font-weight="700" letter-spacing="0.5" fill="#fff" text-anchor="middle">⚡ SPIKE IN ELECTRICITY</text>
-        <text x="210" y="374" font-family="'IBM Plex Mono',monospace" font-size="14" font-weight="700" letter-spacing="0.5" fill="#fff" text-anchor="middle">DEMAND DETECTED AT DCIM</text>
+        <g class="pop">
+          <!-- alert sits in the gap between the rack array and the CDU, level with their tops -->
+          <rect x="356" y="60" width="288" height="86" rx="14" fill="#f7e793" fill-opacity="0.5" stroke="#e0301e" stroke-width="3"></rect>
+          <path d="M522,62 L468,110 L498,110 L480,144 L536,94 L507,94 Z" fill="#e0301e" opacity="0.22" style="pointer-events:none;"></path>
+          <text x="500" y="97" font-family="'Space Grotesk',sans-serif" font-size="21" font-weight="700" fill="#d92613" text-anchor="middle">Electricity Spike is</text>
+          <text x="500" y="125" font-family="'Space Grotesk',sans-serif" font-size="21" font-weight="700" fill="#d92613" text-anchor="middle">detected at the DCIM</text>
+        </g>
+        <!-- activation beam: DCIM alert -> IceBrick, triggers the discharge -->
+        <g class="pop" id="dcimBeam" style="pointer-events:none;">
+          <polygon class="beamWedge" points="648,97 834,96 834,166 648,111" fill="var(--store-bright)" opacity="0.18"></polygon>
+          <line class="beamDash" x1="652" y1="104" x2="830" y2="131" stroke="var(--store-bright)" stroke-width="4.5" stroke-linecap="round"></line>
+          <polygon points="838,131 812,118 812,144" fill="var(--store-bright)" opacity="0.9"></polygon>
+        </g>
         <!-- dispatch badge at the top of the IceBrick frame -->
-        <rect x="828" y="40" width="188" height="26" rx="8" fill="var(--store)" stroke="#fff" stroke-width="1.5"></rect>
-        <text x="922" y="58" font-family="'IBM Plex Mono',monospace" font-size="11" font-weight="700" letter-spacing="1" fill="#fff" text-anchor="middle">❄ ICEBRICK DISPATCHED</text>
+        <g class="pop">
+          <rect x="828" y="40" width="188" height="26" rx="8" fill="var(--store)" stroke="#fff" stroke-width="1.5"></rect>
+          <text x="922" y="58" font-family="'IBM Plex Mono',monospace" font-size="11" font-weight="700" letter-spacing="1" fill="#fff" text-anchor="middle">❄ ICEBRICK DISPATCHED</text>
+        </g>
       </g>
     </svg>
   </main>
@@ -374,6 +397,7 @@
   var warmLen=L(heatWave), coolLen=L(warmSupply), storeLen=L(coldStore), facLen=L(coldFac), facLen2=L(facReturnRed);
   var storeReturn=$('storeReturn'), storeRetLen=L(storeReturn);
   var heatPulse=$('heatPulse'), pings=[$('ping1'),$('ping2'),$('ping3')], rackPulse=$('rackPulse');
+  var bpings=[$('bping1'),$('bping2'),$('bping3')];
   var facColdFront=$('facColdFront'), coldStoreFront=$('coldStoreFront');
 
   function reveal(el,len,p,op){
@@ -412,13 +436,15 @@
     supRect.style.fill=on?'#ff2a00':''; supRect.style.stroke=on?'#ff2a00':'';
     supCap.style.fill=on?'#ffe3da':''; valSup.style.fill=on?'#fff':'';
     supBadge.style.animation=on?'alarmBlink .7s ease-in-out infinite':''; }
-  function setIntercept(on){ if(on===icOn)return; icOn=on; bannerIntercept.style.opacity=on?'1':'0'; }
+  function setIntercept(on){ if(on===icOn)return; icOn=on; bannerIntercept.style.opacity=on?'1':'0';
+    if(on){ bannerIntercept.classList.add('show'); } else { bannerIntercept.classList.remove('show'); } }
 
   function setIce(on){ for(var i=0;i<iceEls.length;i++) iceEls[i].style.opacity=on?'1':'0'; }
 
   function clearWaves(){
     [heatHalo,heatWave,heatPulse,warmSupply,coldStore,storeReturn,coldFac,coldSupply,facReturnRed].forEach(function(el){ el.style.opacity='0'; });
     pings.forEach(function(pg){ pg.style.opacity='0'; });
+    bpings.forEach(function(pg){ pg.style.opacity='0'; });
     front(heatFront,heatWave,warmLen,0,0,false); front(coldFront,coldSupply,coolLen,0,0,false); front(facFront,facReturnRed,facLen2,0,0,false); front(facColdFront,coldFac,facLen,0,0,false); front(coldStoreFront,coldStore,storeLen,0,0,false);
     colorWarm(0); colorCool(0,0); setPlateMode('cool'); setOverheat(false); setIntercept(false); setRackPulse(false);
     cur=JSON.parse(JSON.stringify(base)); render();
@@ -431,7 +457,8 @@
     var redReach=redStart+Dred;                            // red front arrives at the CDU HX
     var yellowAt=redReach+1000;
     var hP=ease(seg(t,redStart,redReach));                 // red: rack -> knee -> CDU HX
-    var ret=(t<300)?40:lerp(40,56,seg(t,300,redReach));
+    var heatAt=(scen===1)?300:1000;                        // with IceBrick: DCIM alert pops first, racks heat 1s later
+    var ret=(t<heatAt)?40:lerp(40,56,seg(t,heatAt,redReach));
     var sup,trim=27.5,wP=0,frP=0,csP=0,dbP=0,lbP=0,k=1,kf=1;
 
     if(scen===1){
@@ -439,17 +466,19 @@
       frP=ease(seg(t,yellowAt,yellowAt+2300*WS));   // red spike -> facility return
       sup=lerp(35,52,wP);
     } else {
-      var d1=1100*WS, d2=900*WS, d3=3300*WS;
-      var dbEnd=redReach+d2, lbEnd=redReach+d2+d3;
-      csP=ease(seg(t,redReach-d1,redReach));   // 1) DARK-BLUE descent: store -> IceBrick HX, ends parallel to the red
-      dbP=ease(seg(t,redReach,dbEnd));         // 2) blue ball runs LEFT along the connector -> CDU HX
+      var detect=0, d2=900*WS, d3=3300*WS;    // DCIM recognises the spike the moment the scenario starts
+      var csEnd=detect+(redReach-detect)*0.7;  // dispatch accelerated 30% — cold arrives at the HX ahead of the red front
+      var dbEnd=csEnd+d2, lbEnd=dbEnd+d3;      // the whole chain now triggers off the cold hitting the HX
+      csP=ease(seg(t,detect,csEnd));           // 1) DARK-BLUE descent: starts at DCIM detection, store -> IceBrick HX
+      dbP=ease(seg(t,csEnd,dbEnd));            // 2) the instant cold hits the HX, blue runs LEFT -> CDU HX
       lbP=ease(seg(t,dbEnd,lbEnd));            // 3) re-cooled LIGHT-BLUE supply: CDU HX -> racks
       frP=ease(seg(t,redReach+200,redReach+200+1000*WS));
-      var bump=lerp(35,40,seg(t,redReach,dbEnd));
+      var bump=lerp(35,40,seg(t,csEnd,dbEnd));
       sup=lerp(bump,32,lbP);
-      trim=(t<redReach-d1)?27.5:(t<dbEnd?lerp(27.5,15,seg(t,redReach-d1,dbEnd)):lerp(15,27.5,seg(t,dbEnd,lbEnd+300)));
-      if(t>dbEnd+800) ret=lerp(56,47,seg(t,dbEnd+800,T2));
-      k =1-seg(t,T2-1800,T2-300);
+      trim=(t<detect)?27.5:(t<dbEnd?lerp(27.5,15,seg(t,detect,dbEnd)):lerp(15,27.5,seg(t,dbEnd,lbEnd+300)));
+      if(t>csEnd){ var peak=lerp(40,56,seg(csEnd,heatAt,redReach));   // cold hits the HX: rack temps drop immediately
+        ret=lerp(peak,41,ease(seg(t,csEnd,csEnd+5200))); }
+      k =1-seg(t,lbEnd+600,lbEnd+2100);        // event under control — red fades once cool supply reaches the racks
       kf=1-seg(t,dbEnd-200,dbEnd+1200);        // facility-return red eases once intercepted
     }
 
@@ -474,7 +503,13 @@
         pings[pi].setAttribute('r',(9+ph*30).toFixed(1)); pings[pi].style.opacity=(0.55*(1-ph)).toFixed(3); }
     } else { for(var pj=0;pj<pings.length;pj++) pings[pj].style.opacity='0'; }
     front(facFront,facReturnRed,facLen2,frP,ballR, kf>0.05 && frP>0.01 && frP<0.999);
-    front(coldStoreFront,coldStore,storeLen,csP,ballR*0.85, k>0.05 && csP>0.01 && csP<0.999);   // descent ball
+    var csActive = k>0.05 && csP>0.01 && csP<0.999;
+    front(coldStoreFront,coldStore,storeLen,csP,ballR*0.85, csActive);                           // descent ball
+    if(csActive){ var cpt=coldStore.getPointAtLength(csP*storeLen);                              // flashing blue rings on the advancing cold front
+      for(var bi=0;bi<bpings.length;bi++){ var bh=((t/620)+bi/bpings.length)%1;
+        bpings[bi].setAttribute('cx',cpt.x); bpings[bi].setAttribute('cy',cpt.y);
+        bpings[bi].setAttribute('r',(9+bh*30).toFixed(1)); bpings[bi].style.opacity=(0.55*(1-bh)).toFixed(3); }
+    } else { for(var bj=0;bj<bpings.length;bj++) bpings[bj].style.opacity='0'; }
     front(facColdFront,coldFac,facLen,dbP,ballR*0.9, k>0.05 && dbP>0.01 && dbP<0.999);           // ball goes left
     front(coldFront,coldSupply,coolLen,lbP,ballR, k>0.05 && lbP>0.01 && lbP<0.999);
     colorWarm(k<0.05?0:hP); colorCool(k<0.05?0:wP, k<0.05?0:lbP);
@@ -491,14 +526,13 @@
              : (wP<0.985 && !emer)?'CDU returns warmer supply + rejects heat to facility'
              : '⚠ OVERHEAT — supply too warm, racks at risk';
     } else {
-      setPlateMode(lbP>0.8?'cool':(t>=200?'breathe':'cool'));
-      setOverheat(false); setIntercept(t>=3000 && t<6000);
-      status = (t<200)?'steady — IceBrick armed (light blue)'
-             : (t<3900)?'heat spike — red climbing toward the knee'
+      setPlateMode(lbP>0.8?'cool':(t>=1000?'breathe':'cool'));
+      setOverheat(false); setIntercept(t<5000);
+      status = (t<1000)?'⚡ electricity spike detected at the DCIM — IceBrick dispatched'
              : (csP<0.95)?'IceBrick sends a dark-blue wave down to its HX'
-             : (dbP<0.95)?'blue ball runs left, dyeing the connector dark blue'
+             : (dbP<0.95)?'cold hits the HX — rack return temps drop, blue runs to the CDU HX'
              : (lbP<0.9)?'intercepted — re-cooled light-blue supply to the racks'
-             : 'saved — supply held, racks stable';
+             : 'saved — event under control, racks stable';
     }
     setRackPulse(plateMode!=='cool');
     readout.textContent=(t/1000).toFixed(1)+'s · '+status;
